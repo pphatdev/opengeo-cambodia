@@ -210,10 +210,10 @@ type BoundaryLevel = "province" | "district" | "commune" | "village";
 const LEVEL_ORDER: BoundaryLevel[] = ["province", "district", "commune", "village"];
 
 const LEVEL_TOKENS: Record<BoundaryLevel, { token: string; fallback: string }> = {
-    province: { token: "--og-accent", fallback: "#0d9488" },
-    district: { token: "--og-water", fallback: "#0284c7" },
-    commune: { token: "--og-warn", fallback: "#f59e0b" },
-    village: { token: "--og-ok", fallback: "#10b981" },
+    province: { token: "--og-accent", fallback: "#0f766e" },
+    district: { token: "--og-water", fallback: "#0369a1" },
+    commune: { token: "--og-warn", fallback: "#a65006" },
+    village: { token: "--og-ok", fallback: "#047857" },
 };
 
 /** Resolve level from properties, falling back to NCDD code length (2 / 4 / 6 / 8 digits) */

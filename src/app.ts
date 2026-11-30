@@ -20,6 +20,7 @@ import { boundariesRoutes } from "./routes/boundaries.routes.ts";
 import { chatRoutes } from "./routes/chat.routes.ts";
 import { geocodeRoutes } from "./routes/geocode.routes.ts";
 import { healthRoutes } from "./routes/health.routes.ts";
+import { APP_VERSION } from "./version.ts";
 
 export const app = new Hono();
 
@@ -687,7 +688,7 @@ app.get("/", (c) => {
         description:
             "An Open API for Cambodia geography data providing complete 4-tier administrative hierarchy (25 Provinces, 210 Districts, 1,661 Communes, and 14,576 Villages), 100% free to use, with sub-1ms response times",
         dataSource: "https://data.mef.gov.kh/",
-        version: "1.14.0",
+        version: APP_VERSION,
         documentation: "/api/info",
         playground: "/playground",
         llms: "/llms.txt",

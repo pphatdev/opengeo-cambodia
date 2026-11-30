@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { version } from "../../../../deno.json";
 import { Icon } from "../../components/Icon";
 import { REPO_URL } from "../../components/Nav";
 import { cx } from "../../components/ui";
 import { useI18n } from "../../i18n";
+import { APP_VERSION } from "../../lib/version";
 import type { Chapter, Part } from "./outline";
 
 const eyebrow = "font-mono text-[11px] font-semibold uppercase tracking-[.16em] km:font-khmer km:text-[12.5px] km:normal-case km:tracking-normal";
@@ -49,7 +49,7 @@ export function HandbookMasthead({ parts, total }: { parts: Part[]; total: numbe
                     {t("docs.handbook")}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span>{t("docs.edition")} <span className="normal-case">v{version}</span></span>
+                <span>{t("docs.edition")} <span className="normal-case">v{APP_VERSION}</span></span>
                 <span aria-hidden="true">·</span>
                 <span>{t("docs.chapterCount", { n: total, p: parts.length })}</span>
             </div>
