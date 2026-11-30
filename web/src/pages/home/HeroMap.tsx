@@ -3,7 +3,7 @@ import { cx } from "../../components/ui";
 import { useI18n } from "../../i18n";
 import { apiGet } from "../../lib/api";
 import type { AdminItem, ApiEnvelope } from "../../lib/types";
-import { MAP_HEIGHT, MAP_WIDTH, PROVINCES, type HeroProvince } from "./cambodiaMap";
+import { COUNTRY_D, MAP_HEIGHT, MAP_WIDTH, PROVINCES, type HeroProvince } from "./cambodiaMap";
 
 /**
  * Provinces with no international border or coastline. Their outlines are fully masked out by the
@@ -198,9 +198,7 @@ export function HeroMap() {
                                     <stop offset="1" className="[stop-color:var(--og-ok)]" />
                                 </linearGradient>
                             </defs>
-                            <g fill={`url(#${uid}-halo)`}>
-                                {PROVINCES.map((p) => <path key={p.code} d={p.d} />)}
-                            </g>
+                            <use href={`#${uid}-country`} fill={`url(#${uid}-halo)`} />
                         </svg>
                     </div>
                 </div>
@@ -212,26 +210,12 @@ export function HeroMap() {
                     aria-label={t("hero.mapAlt")}
                 >
                     <defs>
-                        {/* Light colour shifts across the country: water (west) → accent → ok (east) */}
-                        <linearGradient id={`${uid}-light`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={MAP_WIDTH} y2={MAP_HEIGHT}>
-                            <stop offset="0" className="[stop-color:var(--og-water)]" />
-                            <stop offset="0.55" className="[stop-color:var(--og-accent)]" />
-                            <stop offset="1" className="[stop-color:var(--og-ok)]" />
-                        </linearGradient>
-                        {/* Country-outline-only mask: everything outside the country is visible, the inside is hidden.
-                            Interior province borders lie fully inside, so only light on the outer edge remains. */}
-                        <mask id={`${uid}-rim`} maskUnits="userSpaceOnUse" x={-50} y={-50} width={MAP_WIDTH + 100} height={MAP_HEIGHT + 100}>
-                            <rect x={-50} y={-50} width={MAP_WIDTH + 100} height={MAP_HEIGHT + 100} fill="white" />
-                            <g fill="black">
-                                {PROVINCES.map((p) => <path key={p.code} d={p.d} />)}
-                            </g>
-                        </mask>
+                        {/* The whole country as one path, parsed once and reused by the halo, shadow and rim mask */}
+                        <path id={`${uid}-country`} d={COUNTRY_D} />
                     </defs>
 
                     {/* Soft shadow of the whole country */}
-                    <g className="fill-ink/4 translate-x-1.5 translate-y-2" aria-hidden="true">
-                        {PROVINCES.map((p) => <path key={p.code} d={p.d} />)}
-                    </g>
+                    <use href={`#${uid}-country`} className="fill-ink/4 translate-x-1.5 translate-y-2" aria-hidden="true" />
                     {PROVINCES.map((p) => {
                         const on = p.code === active.code;
                         return (
@@ -242,23 +226,57 @@ export function HeroMap() {
                                 onMouseEnter={() => hover(p)}
                                 onClick={() => select(p)}
                                 className={cx(
-                                    "cursor-pointer stroke-[1.2] transition-[fill,stroke,filter] duration-300",
-                                    on ? "fill-accent/22 stroke-accent drop-shadow-[0_0_8px_var(--og-accent)]" : "fill-surface/85 stroke-line-2 hover:fill-accent/12 hover:stroke-accent/50",
+                                    "cursor-pointer stroke-[1.2] transition-[fill,stroke] duration-300",
+                                    // Active: a light base tint only; the raised copy above carries the colour and shadow
+                                    // (no filter here, so a tour step doesn't re-blur this layer)
+                                    on
+                                        ? "fill-accent/10 stroke-accent/60"
+                                        : "fill-surface/90 stroke-ink/18 hover:fill-accent/12 hover:stroke-accent/50 dark:stroke-line-2",
                                 )}
                             >
                                 <title>{lang === "km" ? `${p.km} · ${p.en}` : `${p.en} · ${p.km}`}</title>
                             </path>
                         );
                     })}
-                    {/* Rim light travelling around the country's outer edge only (the mask hides every interior
-                        province border). Only provinces that touch the national border can show light, so the
-                        rest are skipped. Starts after the hero intro. */}
+                    {/* Active province "lifts" off the map: a raised copy scaled from its own centre.
+                        Keyed so the lift replays for each province. */}
                     <g
-                        className="animate-intro-fade pointer-events-none motion-reduce:hidden"
-                        style={{ "--d": "1100ms" } as CSSProperties}
-                        mask={`url(#${uid}-rim)`}
-                        aria-hidden="true"
+                        key={active.code}
+                        className="animate-lift pointer-events-none transform-fill origin-center drop-shadow-[0_8px_20px_color-mix(in_srgb,var(--og-accent)_40%,transparent)]"
                     >
+                        {/* Opaque base: without it the drop-shadow shows through the translucent tint and the
+                            province reads as a solid block; with it the shadow only falls outside the shape */}
+                        <path d={active.d} className="fill-surface" />
+                        {/* Tinted by the same water → accent → ok gradient as the rim light, so it reads as one system */}
+                        <path d={active.d} vectorEffect="non-scaling-stroke" fill={`url(#${uid}-halo)`} fillOpacity={0.32} className="stroke-accent stroke-2" />
+                    </g>
+                </svg>
+
+                {/* Rim light travelling around the country's outer edge only. Its own SVG on its own compositor
+                    layer: the dash animation repaints this layer every frame, and the province fills, shadow and
+                    the active province's drop-shadows underneath are no longer repainted with it.
+                    Only provinces that touch the national border can show light (the mask hides every interior
+                    border), so the rest are skipped. Starts after the hero intro. */}
+                <svg
+                    viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
+                    className="animate-intro-fade pointer-events-none absolute inset-x-0 top-5 h-[calc(100%-40px)] w-full overflow-visible will-change-transform motion-reduce:hidden"
+                    style={{ "--d": "1100ms" } as CSSProperties}
+                    aria-hidden="true"
+                >
+                    <defs>
+                        {/* Light colour shifts across the country: water (west) → accent → ok (east) */}
+                        <linearGradient id={`${uid}-light`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={MAP_WIDTH} y2={MAP_HEIGHT}>
+                            <stop offset="0" className="[stop-color:var(--og-water)]" />
+                            <stop offset="0.55" className="[stop-color:var(--og-accent)]" />
+                            <stop offset="1" className="[stop-color:var(--og-ok)]" />
+                        </linearGradient>
+                        {/* Country-outline-only mask: everything outside the country is visible, the inside is hidden */}
+                        <mask id={`${uid}-rim`} maskUnits="userSpaceOnUse" x={-50} y={-50} width={MAP_WIDTH + 100} height={MAP_HEIGHT + 100}>
+                            <rect x={-50} y={-50} width={MAP_WIDTH + 100} height={MAP_HEIGHT + 100} fill="white" />
+                            <use href={`#${uid}-country`} fill="black" />
+                        </mask>
+                    </defs>
+                    <g mask={`url(#${uid}-rim)`}>
                         {/* No SVG filter: the glow is a wide translucent stroke under a thin crisp one with the same
                             timing (only the outer half of each stroke survives the mask) */}
                         {(["glow", "core"] as const).map((layer) => (
@@ -271,20 +289,12 @@ export function HeroMap() {
                                 strokeLinecap="round"
                             >
                                 {RIM_PROVINCES.map((p, i) => (
+                                    // Real paths, not <use>: an animated <use> restyles its shadow copy every frame
                                     <path key={p.code} d={p.d} pathLength={100} className="animate-border-run" style={cometTiming(i)} />
                                 ))}
                             </g>
                         ))}
                     </g>
-
-                    {/* Active province "lifts" off the map: a raised copy scaled from its own centre.
-                        Keyed so the lift replays for each province. */}
-                    <path
-                        key={active.code}
-                        d={active.d}
-                        vectorEffect="non-scaling-stroke"
-                        className="animate-lift pointer-events-none fill-accent/25 stroke-accent stroke-2 transform-fill origin-center drop-shadow-[0_8px_20px_color-mix(in_srgb,var(--og-accent)_45%,transparent)]"
-                    />
                 </svg>
 
                 {/* Moving layer: covers exactly the drawn map area, and its translate(x%, y%) is

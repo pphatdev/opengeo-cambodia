@@ -5,7 +5,7 @@ import { Parallax, Reveal } from "../../components/Parallax";
 import { cx, wrap } from "../../components/ui";
 import { useI18n } from "../../i18n";
 import { PROD_ORIGIN } from "../../lib/api";
-import { MAP_HEIGHT, MAP_WIDTH, PROVINCES } from "./cambodiaMap";
+import { COUNTRY_D, MAP_HEIGHT, MAP_WIDTH } from "./cambodiaMap";
 import { Explorer } from "./Explorer";
 import { Hero } from "./Hero";
 import { Cta, DataModel, Downloads, GlowEdge, Quickstart, SectionHead } from "./Sections";
@@ -30,9 +30,7 @@ export function Home() {
                     {/* Parallax backdrop: oversized Cambodia outline + drifting light pools */}
                     <Parallax speed={0.28} minWidth={1024} className="pointer-events-none absolute -left-40 -top-24 w-[62%] opacity-[0.07]" aria-hidden="true">
                         <svg viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} className="h-auto w-full">
-                            {PROVINCES.map((p) => (
-                                <path key={p.code} d={p.d} className="fill-none stroke-ink dark:stroke-accent" strokeWidth={1.4} vectorEffect="non-scaling-stroke" />
-                            ))}
+                            <path d={COUNTRY_D} className="fill-none stroke-ink dark:stroke-accent" strokeWidth={1.4} vectorEffect="non-scaling-stroke" />
                         </svg>
                     </Parallax>
                     <Parallax speed={0.45} className="pointer-events-none absolute -right-32 top-1/4" aria-hidden="true">

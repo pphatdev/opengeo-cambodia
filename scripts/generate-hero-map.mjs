@@ -56,6 +56,26 @@ function simplify(pts, tol) {
 
 const area = (pts) => Math.abs(pts.reduce((s, [x, y], i) => { const [nx, ny] = pts[(i + 1) % pts.length]; return s + x * ny - nx * y; }, 0)) / 2;
 const r1 = (n) => Math.round(n * 10) / 10;
+/** Shortest decimal text: "0.5" → ".5", "-0.5" → "-.5" */
+const num = (n) => String(n).replace(/^(-?)0\./, "$1.");
+/**
+ * Compact ring path: absolute moveto, then relative linetos. Deltas are taken between the already-rounded
+ * absolute points, so rounding never accumulates and the shape is identical to absolute coordinates.
+ */
+function ringPath(pts) {
+    const abs = pts.map(([x, y]) => [r1(x), r1(y)]);
+    let out = "M" + num(abs[0][0]) + " " + num(abs[0][1]) + "l";
+    let first = true;
+    for (let i = 1; i < abs.length; i++) {
+        for (const v of [r1(abs[i][0] - abs[i - 1][0]), r1(abs[i][1] - abs[i - 1][1])]) {
+            const t = num(v);
+            // A minus sign separates numbers on its own; otherwise a space is needed (except right after "l")
+            out += first || t.startsWith("-") ? t : " " + t;
+            first = false;
+        }
+    }
+    return out + "z";
+}
 
 const provinces = geo.features.map((f) => {
     const code = String(f.properties.ADM1_PCODE).replace(/^KH/, "");
@@ -68,7 +88,7 @@ const provinces = geo.features.map((f) => {
         const a = area(pts);
         if (pts.length < 4 || a < MIN_RING_AREA) continue;
         if (a > biggest.a) biggest = { a, pts };
-        d += "M" + pts.slice(0, -1).map(([x, y]) => `${r1(x)} ${r1(y)}`).join("L") + "Z";
+        d += ringPath(pts.slice(0, -1));
     }
     // Label anchor: area-weighted centroid of the largest ring (stays inside the shape for these outlines)
     let cx = 0, cy = 0, A = 0;
@@ -89,7 +109,7 @@ export interface HeroProvince {
     /** Label anchor in viewBox units */
     cx: number;
     cy: number;
-    /** SVG path data */
+    /** SVG path data (absolute moveto + relative linetos) */
     d: string;
 }
 
@@ -97,8 +117,11 @@ export const MAP_WIDTH = ${WIDTH};
 export const MAP_HEIGHT = ${HEIGHT};
 
 export const PROVINCES: HeroProvince[] = ${JSON.stringify(provinces, null, 1)};
+
+/** Every province outline in one path: for fills, masks and outline drawings that don't need per-province events */
+export const COUNTRY_D = PROVINCES.map((p) => p.d).join("");
 `;
 const file = path.join(root, "web/src/pages/home/cambodiaMap.ts");
 writeFileSync(file, out);
-const points = provinces.reduce((s, p) => s + (p.d.match(/L/g)?.length ?? 0), 0);
+const points = provinces.reduce((s, p) => s + (p.d.match(/-?[\d.]+/g)?.length ?? 0) / 2, 0);
 console.log(`Wrote ${path.relative(root, file)}: ${provinces.length} provinces, ~${points} points, ${(out.length / 1024).toFixed(1)} KB, viewBox 0 0 ${WIDTH} ${HEIGHT}`);

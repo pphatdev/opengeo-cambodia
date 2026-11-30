@@ -7,7 +7,7 @@ import { btn, btnGhost, codeCopy, codePre, codeTab, cx, kicker, lvl, sectionH2, 
 import { useI18n, type MessageKey } from "../../i18n";
 import { PROD_ORIGIN } from "../../lib/api";
 import { highlightCode } from "../../lib/highlight";
-import { MAP_HEIGHT, MAP_WIDTH, PROVINCES } from "./cambodiaMap";
+import { COUNTRY_D, MAP_HEIGHT, MAP_WIDTH } from "./cambodiaMap";
 import { useToast } from "../../lib/toast";
 
 /** Kicker + serif title on the left, a short intro on the right. */
@@ -436,7 +436,7 @@ export function Cta() {
             {/* Faint outline of Cambodia on the right, drifting against the band */}
             <Parallax speed={0.3} x={-0.05} minWidth={1024} className="pointer-events-none absolute -right-24 -top-1/4 h-[150%]" aria-hidden="true">
                 <svg viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} className="h-full w-auto opacity-[0.16] dark:opacity-[0.28]">
-                    {PROVINCES.map((p) => <path key={p.code} d={p.d} className="fill-none stroke-bg dark:stroke-accent" strokeWidth={2} vectorEffect="non-scaling-stroke" />)}
+                    <path d={COUNTRY_D} className="fill-none stroke-bg dark:stroke-accent" strokeWidth={2} vectorEffect="non-scaling-stroke" />
                 </svg>
             </Parallax>
             <div className={cx(wrap, "relative grid items-center gap-8 lg:grid-cols-[1.35fr_1fr]")}>
