@@ -107,6 +107,32 @@ function escAttr(s: string): string {
     return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 }
 
+/**
+ * Server-rendered page summary (h1, intro, key facts, internal links) placed inside #root
+ * so search engines see real content and links in the initial HTML, before React mounts.
+ */
+function renderSeoShell(isKm: boolean, title: string, desc: string): string {
+    const q = isKm ? "?lang=km" : "";
+    const nav = isKm
+        ? [["/", "ទំព័រដើម"], ["/docs", "ឯកសារ"], ["/playground", "សាកល្បង API"], ["/map", "ផែនទី"]]
+        : [["/", "Home"], ["/docs", "API Documentation"], ["/playground", "API Playground"], ["/map", "Boundaries Map"]];
+    const facts = isKm
+        ? ["២៥ រាជធានី-ខេត្ត", "២១០ ក្រុង-ស្រុក-ខណ្ឌ", "១,៦៦១ ឃុំ-សង្កាត់", "១៤,៥៧៦ ភូមិ"]
+        : ["25 provinces", "210 districts", "1,661 communes", "14,576 villages"];
+
+    const links = nav
+        .map(([href, label]) => `<li><a href="${href}${q}">${escAttr(label)}</a></li>`)
+        .join("");
+
+    return `<main style="max-width:760px;margin:0 auto;padding:48px 16px;font-family:system-ui,sans-serif;line-height:1.6">`
+        + `<h1>${escAttr(title)}</h1>`
+        + `<p>${escAttr(desc)}</p>`
+        + `<ul>${facts.map((f) => `<li>${f}</li>`).join("")}</ul>`
+        + `<nav aria-label="OpenGeo Cambodia"><ul>${links}`
+        + `<li><a href="https://github.com/pphatdev/opengeo-cambodia">GitHub</a></li></ul></nav>`
+        + `</main>`;
+}
+
 function renderSeoHtml(rawHtml: string, reqPath: string, lang = "en", status: 200 | 404 = 200): string {
     const isKm = lang === "km";
 
@@ -164,6 +190,10 @@ function renderSeoHtml(rawHtml: string, reqPath: string, lang = "en", status: 20
 
     if (status === 404) {
         out = out.replace(/<meta name="robots" content="[^"]*">/, '<meta name="robots" content="noindex, nofollow">');
+    } else {
+        // Crawlable text inside #root: without it the HTML body is empty until JS runs.
+        // createRoot() replaces it on mount, so users only see it for a moment.
+        out = out.replace('<div id="root"></div>', `<div id="root">${renderSeoShell(isKm, title, desc)}</div>`);
     }
 
     const cover = coverFor(reqPath);
@@ -628,12 +658,17 @@ app.get("/demo", (c) => {
     return c.redirect(lang === "km" ? "/?lang=km" : "/", 301);
 });
 
+const SEO_CRAWLER_UA =
+    /googlebot|google-inspectiontool|bingbot|duckduckbot|yandex|baiduspider|applebot|slurp|facebookexternalhit|facebot|twitterbot|linkedinbot|slackbot|discordbot|telegrambot|whatsapp|pinterest|embedly|redditbot/i;
+
 // 8. API Root Welcome Endpoint (Auto-detects Browser vs API client)
 app.get("/", (c) => {
     const accept = c.req.header("Accept") || "";
     // Same URL serves HTML or JSON — keep browser/CDN caches from mixing them up
-    c.header("Vary", "Accept");
-    if (accept.includes("text/html") && !c.req.query("json")) {
+    c.header("Vary", "Accept, User-Agent");
+    // Search and link-preview crawlers often send `Accept: */*`; give them the HTML page, not the JSON index
+    const isCrawler = SEO_CRAWLER_UA.test(c.req.header("User-Agent") || "");
+    if ((accept.includes("text/html") || isCrawler) && !c.req.query("json")) {
         return serveSpa(c);
     }
 
