@@ -60,17 +60,6 @@ const webPages: SitemapUrl[] = [
         ],
     },
     {
-        loc: `${DOMAIN}/playground`,
-        lastmod: TODAY,
-        changefreq: "weekly",
-        priority: "0.9",
-        alternates: [
-            { hreflang: "km", href: `${DOMAIN}/playground?lang=km` },
-            { hreflang: "en", href: `${DOMAIN}/playground` },
-            { hreflang: "x-default", href: `${DOMAIN}/playground` },
-        ],
-    },
-    {
         loc: `${DOMAIN}/map`,
         lastmod: TODAY,
         changefreq: "monthly",

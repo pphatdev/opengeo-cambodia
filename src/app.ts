@@ -93,13 +93,11 @@ function getSpaHtml(): string {
 const SEO_COVERS = {
     home: { path: "/cover/home.webp", width: 1900, height: 1079, alt: "OpenGeo Cambodia — free open API for Cambodia's administrative geography" },
     docs: { path: "/cover/doc.webp", width: 1901, height: 1078, alt: "OpenGeo Cambodia API documentation" },
-    playground: { path: "/cover/playground.webp", width: 1919, height: 1079, alt: "OpenGeo Cambodia interactive API playground" },
     map: { path: "/cover/map.webp", width: 1906, height: 1079, alt: "Interactive map of Cambodia province, district and commune boundaries" },
 } as const;
 
 function coverFor(reqPath: string): (typeof SEO_COVERS)[keyof typeof SEO_COVERS] {
     if (reqPath.startsWith("/docs")) return SEO_COVERS.docs;
-    if (reqPath.startsWith("/playground")) return SEO_COVERS.playground;
     if (reqPath === "/map" || reqPath.startsWith("/map/")) return SEO_COVERS.map;
     return SEO_COVERS.home;
 }
@@ -115,8 +113,8 @@ function escAttr(s: string): string {
 function renderSeoShell(isKm: boolean, title: string, desc: string): string {
     const q = isKm ? "?lang=km" : "";
     const nav = isKm
-        ? [["/", "ទំព័រដើម"], ["/docs", "ឯកសារ"], ["/playground", "សាកល្បង API"], ["/map", "ផែនទី"]]
-        : [["/", "Home"], ["/docs", "API Documentation"], ["/playground", "API Playground"], ["/map", "Boundaries Map"]];
+        ? [["/", "ទំព័រដើម"], ["/docs", "ឯកសារ"], ["/map", "ផែនទី"]]
+        : [["/", "Home"], ["/docs", "API Documentation"], ["/map", "Boundaries Map"]];
     const facts = isKm
         ? ["២៥ រាជធានី-ខេត្ត", "២១០ ក្រុង-ស្រុក-ខណ្ឌ", "១,៦៦១ ឃុំ-សង្កាត់", "១៤,៥៧៦ ភូមិ"]
         : ["25 provinces", "210 districts", "1,661 communes", "14,576 villages"];
@@ -164,17 +162,9 @@ function renderSeoHtml(rawHtml: string, reqPath: string, lang = "en", status: 20
             ? "ឯកសារ API — OpenGeo Cambodia"
             : "API Documentation — OpenGeo Cambodia";
         desc = isKm
-            ? "ឯកសារបច្ចេកទេសសម្រាប់អ្នកអភិវឌ្ឍន៍ ផ្ទាំងសាកល្បង API គំរូទិន្នន័យ JSON កម្រិតកំណត់សំណើ និងកូអរដោនេព្រំប្រទល់ GeoJSON នៃឋានានុក្រមរដ្ឋបាល ៤ កម្រិតនៅកម្ពុជា។"
-            : "Developer documentation, interactive API playground, JSON schemas, rate limits, and GeoJSON boundary specifications for Cambodia's 4-tier administrative hierarchy.";
+            ? "ឯកសារបច្ចេកទេសសម្រាប់អ្នកអភិវឌ្ឍន៍ ឧទាហរណ៍ផ្ទាល់ដែលអាចកែសម្រួលបាន គំរូទិន្នន័យ JSON កម្រិតកំណត់សំណើ និងកូអរដោនេព្រំប្រទល់ GeoJSON នៃឋានានុក្រមរដ្ឋបាល ៤ កម្រិតនៅកម្ពុជា។"
+            : "Developer documentation with live, editable examples, JSON schemas, rate limits, and GeoJSON boundary specifications for Cambodia's 4-tier administrative hierarchy.";
         baseCanonical = "https://opengeo-cambodia.pphat.me/docs";
-    } else if (reqPath.startsWith("/playground")) {
-        title = isKm
-            ? "ផ្ទាំងសាកល្បង API — OpenGeo Cambodia"
-            : "API Playground — OpenGeo Cambodia";
-        desc = isKm
-            ? "ផ្ទាំងសាកល្បង API អន្តរកម្មសម្រាប់ធ្វើតេស្ត endpoint នៃ OpenGeo Cambodia ជាមួយនឹងការបង្ហាញលទ្ធផលជាទម្រង់ UI និង Raw JSON។"
-            : "Interactive API playground for testing OpenGeo Cambodia endpoints with live UI visualization and raw JSON inspection.";
-        baseCanonical = "https://opengeo-cambodia.pphat.me/playground";
     } else if (reqPath === "/map" || reqPath.startsWith("/map/")) {
         title = isKm
             ? "ផែនទីព្រំប្រទល់កម្ពុជា — OpenGeo Cambodia"
@@ -648,11 +638,13 @@ app.get("/assets/*", (c) => {
     return c.body(fs.readFileSync(filePath));
 });
 
-// 8. Web app pages (React SPA: landing/explorer, API docs, playground, and boundaries map)
+// 8. Web app pages (React SPA: landing/explorer, API docs, and boundaries map)
 app.get("/docs", (c) => serveSpa(c));
 app.get("/docs/*", (c) => serveSpa(c));
-app.get("/playground", (c) => serveSpa(c));
-app.get("/playground/*", (c) => serveSpa(c));
+// The Playground was removed: send old links (and search results) to the docs, which have live examples
+const playgroundRedirect = (c: Context) => c.redirect(c.req.query("lang") === "km" ? "/docs?lang=km" : "/docs", 301);
+app.get("/playground", playgroundRedirect);
+app.get("/playground/*", playgroundRedirect);
 app.get("/map", (c) => serveSpa(c));
 app.get("/demo", (c) => {
     const lang = c.req.query("lang");
@@ -690,7 +682,6 @@ app.get("/", (c) => {
         dataSource: "https://data.mef.gov.kh/",
         version: APP_VERSION,
         documentation: "/api/info",
-        playground: "/playground",
         llms: "/llms.txt",
         llmsFull: "/llms-full.txt",
         postman: "/opengeo-cambodia.postman_collection.json",

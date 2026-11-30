@@ -219,8 +219,8 @@ function getRevealObserver(): IntersectionObserver | null {
 interface RevealProps {
     /** Delay in ms (use for staggering siblings) */
     delay?: number;
-    /** Entrance direction */
-    from?: "up" | "left" | "right" | "scale";
+    /** Entrance direction. "words": the container stays put and its <Words> rise in one by one (see ScrollStory.tsx) */
+    from?: "up" | "left" | "right" | "scale" | "words";
     className?: string;
     style?: CSSProperties;
     children?: ReactNode;
