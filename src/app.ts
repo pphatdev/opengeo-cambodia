@@ -276,6 +276,8 @@ app.use(
                 "'self'",
                 "'unsafe-inline'",
                 "https://static.cloudflareinsights.com",
+                // Official "Run in Postman" button (components/PostmanRunButton.tsx)
+                "https://run.pstmn.io",
             ],
             styleSrc: [
                 "'self'",
