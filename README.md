@@ -120,6 +120,11 @@ deno task start   # serve on http://localhost:3000 (PORT / HOST from .env)
 
 Deploy to Cloudflare Workers with `deno task deploy`.
 
+For Cloudflare Workers Builds (deploy on git push), the build image has no Deno, so set the Worker's build settings to:
+
+- **Build command:** `bash scripts/cf-build.sh` (installs a pinned Deno, then runs `deno install && deno task build`)
+- **Deploy command:** `npx wrangler deploy`
+
 Other tasks: `deno task lint` (type-check), `deno task audit` (known vulnerabilities in npm packages) and `deno task preview` (local Workers runtime). Run `deno task` to list them all.
 
 ### 5. Run Overpass ETL Sync
