@@ -22,6 +22,5 @@ const cover = (file: string, width: number, height: number, alt: string): SeoCov
 export const COVERS = {
     home: cover("home.webp", 1900, 1079, "OpenGeo Cambodia — free open API for Cambodia's administrative geography"),
     docs: cover("doc.webp", 1901, 1078, "OpenGeo Cambodia API documentation"),
-    playground: cover("playground.webp", 1919, 1079, "OpenGeo Cambodia interactive API playground"),
     map: cover("map.webp", 1906, 1079, "Interactive map of Cambodia province, district and commune boundaries"),
 } satisfies Record<string, SeoCover>;

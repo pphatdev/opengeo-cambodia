@@ -9,7 +9,7 @@ import { cx, iconBtn, wrap } from "./ui";
 export const REPO_URL = "https://github.com/pphatdev/opengeo-cambodia";
 
 interface NavProps {
-    variant?: "home" | "docs" | "playground" | "map";
+    variant?: "home" | "docs" | "map";
     menuOpen?: boolean;
     onMenu?: () => void;
 }
@@ -54,13 +54,12 @@ export function Nav({ variant = "home", menuOpen, onMenu }: NavProps) {
     }, []);
 
     const isDocs = variant === "docs";
-    const isPlayground = variant === "playground";
     const isMap = variant === "map";
     return (
         <header
             className={cx(
                 "sticky top-0 z-1000 transition-all duration-300",
-                scrolled || isDocs || isPlayground || isMap
+                scrolled || isDocs || isMap
                     ? "glass-panel-subtle border-b-line/60! border-t-0! border-x-0! shadow-[0_8px_30px_-6px_rgba(0,0,0,0.04)]!"
                     : "border-transparent bg-transparent backdrop-blur-xs",
             )}
@@ -78,11 +77,6 @@ export function Nav({ variant = "home", menuOpen, onMenu }: NavProps) {
                         <>
                             <span className="font-normal text-line-2 max-md:hidden">/</span>
                             <span className="font-display text-[13px] font-bold uppercase text-accent km:font-khmer km:text-base km:font-semibold km:normal-case km:tracking-normal max-md:hidden">{t("nav.docs")}</span>
-                        </>
-                    ) : isPlayground ? (
-                        <>
-                            <span className="font-normal text-line-2 max-md:hidden">/</span>
-                            <span className="font-display text-[13px] font-bold uppercase text-accent km:font-khmer km:text-base km:font-semibold km:normal-case km:tracking-normal max-md:hidden">{t("nav.playground")}</span>
                         </>
                     ) : isMap ? (
                         <>
@@ -105,18 +99,6 @@ export function Nav({ variant = "home", menuOpen, onMenu }: NavProps) {
                     >
                         <Icon name="book" className="sm:hidden" />
                         <span className="max-sm:hidden">{t("nav.docs")}</span>
-                    </Link>
-                    <Link
-                        to={lang === "km" ? "/playground?lang=km" : "/playground"}
-                        className={cx(
-                            navItem,
-                            isPlayground && "bg-surface-2 font-semibold text-ink max-sm:border-accent/40 max-sm:text-accent max-sm:shadow-xs",
-                        )}
-                        title={t("nav.playground")}
-                        aria-label={t("nav.playground")}
-                    >
-                        <Icon name="play" className="sm:hidden" />
-                        <span className="max-sm:hidden">{t("nav.playground")}</span>
                     </Link>
                     <Link
                         to={lang === "km" ? "/map?lang=km" : "/map"}

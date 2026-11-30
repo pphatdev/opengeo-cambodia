@@ -64,19 +64,6 @@
   ],
   "shortcuts": [
     {
-      "name": "API Playground",
-      "short_name": "Playground",
-      "description": "Interactive cascading admin lookups and map geocoding",
-      "url": "/playground",
-      "icons": [
-        {
-          "src": "/logo.jpg",
-          "sizes": "1024x1024",
-          "type": "image/jpeg"
-        }
-      ]
-    },
-    {
       "name": "API Documentation",
       "short_name": "Docs",
       "description": "Interactive REST API documentation & schemas",

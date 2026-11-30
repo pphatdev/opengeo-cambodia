@@ -17,7 +17,7 @@ const HERO_ENDPOINTS = [
         label: "Provinces",
         labelKm: "រាជធានី-ខេត្ត",
         path: "/api/admin/provinces",
-        playground: "/playground?ep=admin-provinces",
+        docs: "/docs#ep-admin-provinces",
         desc: "25 provinces & capital",
     },
     {
@@ -25,7 +25,7 @@ const HERO_ENDPOINTS = [
         label: "Search",
         labelKm: "ស្វែងរក",
         path: "/api/admin/search?q=Siem+Reap",
-        playground: "/playground?ep=admin-search",
+        docs: "/docs#ep-admin-search",
         desc: "Bilingual fuzzy search",
     },
     {
@@ -33,7 +33,7 @@ const HERO_ENDPOINTS = [
         label: "Geocode",
         labelKm: "និយាមកា",
         path: "/api/boundaries/reverse?lat=11.5564&lon=104.9282",
-        playground: "/playground?ep=boundaries-reverse",
+        docs: "/docs#ep-b-zone",
         desc: "Point-in-polygon lookup",
     },
     {
@@ -41,7 +41,7 @@ const HERO_ENDPOINTS = [
         label: "Hierarchy",
         labelKm: "ឋានានុក្រម",
         path: "/api/admin/hierarchy/12010101",
-        playground: "/playground?ep=admin-hierarchy",
+        docs: "/docs#ep-admin-hierarchy",
         desc: "Full ancestor chain",
     },
 ] as const;
@@ -172,9 +172,6 @@ export function Hero() {
                             <a className={btnPrimary} href="#explore">
                                 {t("hero.explore")} <Icon name="arrow" />
                             </a>
-                            <Link className={btnGhost} to="/playground">
-                                <Icon name="play" /> {t("nav.playground")}
-                            </Link>
                             <Link className={btnGhost} to="/map">
                                 <Icon name="map" /> {t("nav.map")}
                             </Link>
@@ -231,8 +228,8 @@ export function Hero() {
                                 </code>
                                 <div className="flex flex-none items-center gap-1.5">
                                     <Link
-                                        to={activeEp.playground}
-                                        title={t("playground.testInPlayground")}
+                                        to={activeEp.docs}
+                                        title={t("hero.runInDocs")}
                                         className="inline-flex h-7.5 items-center gap-1 rounded-lg border border-white/10 bg-white/4 px-2.5 font-mono text-[11px] font-medium text-code-dim no-underline hover:border-accent/40 hover:bg-accent/15 hover:text-accent transition-all"
                                     >
                                         <Icon name="play" className="size-3" />

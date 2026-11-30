@@ -3,7 +3,7 @@ import { useSeo } from "../../components/Seo";
 import { useI18n } from "../../i18n";
 import { PROD_ORIGIN } from "../../lib/api";
 import { COVERS } from "../../lib/covers";
-import { PlaygroundMap } from "../playground/PlaygroundMap";
+import { BoundaryMap } from "./BoundaryMap";
 
 /**
  * /map — standalone Cambodia boundaries map.
@@ -24,7 +24,7 @@ export default function MapPage() {
             <Nav variant="map" />
             <main className="relative flex-1 p-3 max-sm:p-2">
                 <h1 className="sr-only">{t("meta.mapTitle")}</h1>
-                <PlaygroundMap
+                <BoundaryMap
                     title={t("nav.map")}
                     className="h-[calc(100dvh-4rem-1.5rem)] w-full max-sm:h-[calc(100dvh-4rem-1rem)]"
                 />

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
-import { Link } from "react-router";
 import { cx } from "../../components/ui";
 import { useI18n } from "../../i18n";
 import { apiGet } from "../../lib/api";
@@ -84,13 +83,16 @@ function Callout({
                     >
                         <span>{t("hero.explore")}</span>
                     </button>
-                    <Link
-                        to={`/playground?ep=admin-districts&id=${province.id}`}
+                    {/* Live JSON for this province's districts */}
+                    <a
+                        href={`/api/admin/provinces/${province.id}/districts`}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         className="pointer-events-auto flex items-center justify-center gap-1 rounded-lg glass-pill px-2.5 py-1.5 font-mono text-[10.5px] font-semibold text-accent hover:border-accent hover:text-accent transition-all no-underline km:font-khmer"
                     >
                         <span>API</span>
                         <span>→</span>
-                    </Link>
+                    </a>
                 </div>
             </div>
         </div>

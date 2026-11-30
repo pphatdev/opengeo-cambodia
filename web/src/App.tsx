@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Route, Routes } from "react-router";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router";
 import { BackToTop } from "./components/BackToTop";
 import { ScrollToHash } from "./components/ScrollToHash";
 import { I18nProvider } from "./i18n";
@@ -10,10 +10,15 @@ import { NotFound } from "./pages/NotFound";
 // Chat is code-split and loaded on idle (see ChatLoader)
 import { ChatLoader } from "./components/chat/ChatLoader";
 
-// Docs and Playground are separate chunks so the landing page doesn't download them
+// Docs and Map are separate chunks so the landing page doesn't download them
 const Docs = lazy(() => import("./pages/docs/Docs"));
-const Playground = lazy(() => import("./pages/playground/Playground"));
 const MapPage = lazy(() => import("./pages/map/MapPage"));
+
+/** The Playground was removed; its URL now goes to the docs, where every endpoint has a Send button. Keeps ?lang. */
+function PlaygroundRedirect() {
+    const lang = new URLSearchParams(useLocation().search).get("lang");
+    return <Navigate to={lang === "km" ? "/docs?lang=km" : "/docs"} replace />;
+}
 
 export function App() {
     return (
@@ -27,7 +32,7 @@ export function App() {
                             <Route path="/demo" element={<Home />} />
                             <Route path="/docs" element={<Suspense fallback={<div className="min-h-screen" />}><Docs /></Suspense>} />
                             <Route path="/docs/*" element={<Suspense fallback={<div className="min-h-screen" />}><Docs /></Suspense>} />
-                            <Route path="/playground" element={<Suspense fallback={<div className="min-h-screen" />}><Playground /></Suspense>} />
+                            <Route path="/playground/*" element={<PlaygroundRedirect />} />
                             <Route path="/map" element={<Suspense fallback={<div className="min-h-screen" />}><MapPage /></Suspense>} />
                             <Route path="*" element={<NotFound />} />
                         </Routes>

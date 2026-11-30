@@ -289,9 +289,6 @@ export function Quickstart() {
                         <Link className={btnGhost} to="/docs#quickstart">
                             {t("quick.full")} <Icon name="arrow" />
                         </Link>
-                        <Link className={btnGhost} to="/playground">
-                            <Icon name="play" /> {t("nav.playground")}
-                        </Link>
                     </div>
                 </Reveal>
 
@@ -461,16 +458,6 @@ export function Cta() {
                         to="/docs"
                     >
                         {t("cta.docs")} <Icon name="arrow" />
-                    </Link>
-                    <Link
-                        className={cx(
-                            btn,
-                            "border-bg/30 bg-transparent text-bg hover:border-bg/70",
-                            "dark:border-line-2 dark:bg-white/5 dark:text-ink dark:backdrop-blur-md dark:hover:border-accent/60 dark:hover:text-accent",
-                        )}
-                        to="/playground"
-                    >
-                        <Icon name="play" /> {t("nav.playground")}
                     </Link>
                     <a
                         className={cx(

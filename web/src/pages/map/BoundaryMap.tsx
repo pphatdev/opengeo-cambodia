@@ -29,7 +29,7 @@ export interface SelectedMapItem {
     coordinates?: [number, number];
 }
 
-interface PlaygroundMapProps {
+interface BoundaryMapProps {
     geojson?: unknown;
     markers?: MapMarker[];
     className?: string;
@@ -95,6 +95,7 @@ const BASEMAPS: Basemap[] = [
     },
 ];
 
+// Key kept from when this map lived in the Playground, so saved basemap choices survive
 const BASEMAP_STORAGE_KEY = "og.playground.basemap";
 
 function readStoredBasemap(): BasemapId {
@@ -361,7 +362,7 @@ function MapUpdater({
                     group.addLayer(layer);
                 }
             } catch (err) {
-                console.warn("[PlaygroundMap] Failed to render GeoJSON", err);
+                console.warn("[BoundaryMap] Failed to render GeoJSON", err);
             }
         }
 
@@ -1013,7 +1014,7 @@ function ProbeCard({
 /* Main component                                                      */
 /* ------------------------------------------------------------------ */
 
-export function PlaygroundMap({
+export function BoundaryMap({
     geojson,
     markers,
     className,
@@ -1022,7 +1023,7 @@ export function PlaygroundMap({
     onSelectFeature,
     onDrillDown,
     enableLookup = true,
-}: PlaygroundMapProps) {
+}: BoundaryMapProps) {
     const { dark } = useTheme();
     const [inspected, setInspected] = useState<SelectedMapItem | null>(null);
     const [probe, setProbe] = useState<Probe | null>(null);
