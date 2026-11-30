@@ -294,10 +294,30 @@
     transform: none;
   }
 
+  /* Word-by-word headings (components/ScrollStory.tsx → <Words>): the container stays put, each word rises out of a blur */
+  [data-reveal="out"][data-reveal-from="words"] {
+    opacity: 1;
+    transform: none;
+  }
+
+  [data-reveal] [data-word] {
+    display: inline-block;
+    transition: opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1), filter 0.7s ease;
+    transition-delay: calc(var(--word-i, 0) * 55ms + var(--word-delay, 80ms));
+  }
+
+  [data-reveal="out"] [data-word] {
+    opacity: 0;
+    transform: translate3d(0, 0.45em, 0);
+    filter: blur(6px);
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    [data-reveal] {
+    [data-reveal],
+    [data-reveal] [data-word] {
       opacity: 1 !important;
       transform: none !important;
+      filter: none !important;
     }
   }
 }

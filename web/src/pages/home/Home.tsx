@@ -2,7 +2,9 @@ import { useSeo } from "../../components/Seo";
 import { Footer } from "../../components/Footer";
 import { Nav } from "../../components/Nav";
 import { Parallax, Reveal } from "../../components/Parallax";
+import { SectionRail } from "../../components/ScrollStory";
 import { cx, wrap } from "../../components/ui";
+import { useMemo } from "react";
 import { useI18n } from "../../i18n";
 import { PROD_ORIGIN } from "../../lib/api";
 import { COUNTRY_D, MAP_HEIGHT, MAP_WIDTH } from "./cambodiaMap";
@@ -18,9 +20,22 @@ export function Home() {
         canonical: lang === "km" ? `${PROD_ORIGIN}/?lang=km` : `${PROD_ORIGIN}/`,
     });
 
+    // Side rail for the sections below the hero
+    const rail = useMemo(
+        () => [
+            { id: "explore", label: t("explore.kicker") },
+            { id: "data", label: t("data.kicker") },
+            { id: "quickstart", label: t("quick.kicker") },
+            { id: "downloads", label: t("downloads.kicker") },
+            { id: "start", label: t("cta.kicker") },
+        ],
+        [t],
+    );
+
     return (
         <div>
             <Nav />
+            <SectionRail items={rail} label={t("nav.sections")} />
             <main>
                 <Hero />
                 <section className="relative overflow-hidden border-y border-line/60 bg-liquid-mesh py-20 sm:py-24 dark:border-transparent" id="explore">

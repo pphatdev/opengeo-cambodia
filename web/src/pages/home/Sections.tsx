@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Icon, type IconName } from "../../components/Icon";
 import { Parallax, Reveal } from "../../components/Parallax";
 import { PostmanRunButton } from "../../components/PostmanRunButton";
+import { useScrollSteps, Words } from "../../components/ScrollStory";
 import { btn, btnGhost, codeCopy, codePre, codeTab, cx, kicker, lvl, sectionH2, wrap } from "../../components/ui";
 import { useI18n, type MessageKey } from "../../i18n";
 import { PROD_ORIGIN } from "../../lib/api";
@@ -14,9 +15,13 @@ import { useToast } from "../../lib/toast";
 export function SectionHead({ kicker: k, title, intro }: { kicker: string; title: string; intro: string }) {
     return (
         <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
-            <Reveal from="left">
-                <div className={kicker}>{k}</div>
-                <h2 className={sectionH2}>{title}</h2>
+            <Reveal from="words">
+                <div className={kicker}>
+                    <span data-word="">{k}</span>
+                </div>
+                <h2 className={sectionH2}>
+                    <Words text={title} start={1} />
+                </h2>
             </Reveal>
             <Reveal as="p" delay={120} className="m-0 max-w-[32em] text-sm sm:text-base leading-relaxed text-ink-2">{intro}</Reveal>
         </div>
@@ -46,15 +51,23 @@ const LEVEL_GLOW: Record<string, { line: string; bloom: string; digitsBg: string
     village: { line: "via-ok", bloom: "bg-ok", digitsBg: "bg-ok/15 text-ok border-ok/35" },
 };
 
+/** Level → text + underline colour for the code readout */
+const LEVEL_TEXT: Record<string, string> = {
+    province: "text-accent border-accent",
+    district: "text-water border-water",
+    commune: "text-warn border-warn",
+    village: "text-ok border-ok",
+};
+
 /* Section bands: alternating grounds give the page rhythm. */
 const pad = "py-20 sm:py-24";
 const section = pad;
 /** Dark navy band, whichever theme the page is in (scheme-dark swaps the tokens for everything inside). */
-const navyBand = cx("scheme-dark relative overflow-hidden border-y border-line bg-bg dark:border-transparent dark:bg-[#03060d]", pad);
+const navyBand = cx("scheme-dark relative overflow-hidden border-y border-line bg-bg dark:border-transparent dark:bg-[#03080b]", pad);
 /** Soft wash band. Dark: a vertical midnight-blue wash instead of the (near invisible) diagonal tint. */
 const washBand = cx(
     "relative border-y border-line bg-[linear-gradient(135deg,var(--og-water-soft),var(--og-bg)_45%,var(--og-accent-soft))]",
-    "dark:border-transparent dark:bg-[linear-gradient(180deg,var(--og-bg),#0a1426_45%,#08121f_70%,var(--og-bg))]",
+    "dark:border-transparent dark:bg-[linear-gradient(180deg,var(--og-bg),#0a1a20_45%,#08151a_70%,var(--og-bg))]",
     pad,
 );
 
@@ -94,23 +107,72 @@ const HIER = [
     { level: "village", km: "ភូមិ ១", en: "Phum Muoy", prefix: "120101", activeDigits: "01", fullCode: "12010101", digitsLabel: "8 digits" },
 ] as const;
 
-export function DataModel() {
-    const { t, rt } = useI18n();
-    return (
-        <section className={navyBand} id="data">
-            <Glows />
-            <div className={cx(wrap, "relative")}>
-                <SectionHead kicker={t("data.kicker")} title={t("data.title")} intro={t("data.intro")} />
+/**
+ * Scroll story: the village code 12010101 assembles itself as you scroll.
+ * Each tier card lights up in turn and adds its two digits to the readout above.
+ */
+function TierStory() {
+    const { t, lang } = useI18n();
+    const cards = useRef<(HTMLElement | null)[]>([]);
+    const active = useScrollSteps(cards);
+    const current = active > 0 ? HIER[active - 1] : null;
 
-                {/* 4-tier NCDD Code Anatomy Cards */}
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    return (
+        <>
+            {/* Code readout: segments take their level colour as each tier is reached */}
+            <div className="mb-8 flex flex-wrap items-end gap-x-8 gap-y-3">
+                <div className="flex font-mono text-[clamp(34px,5.2vw,60px)] font-semibold leading-none tracking-[.04em]" aria-label={`NCDD 12010101`}>
                     {HIER.map((h, i) => (
+                        <span
+                            key={h.level}
+                            className={cx(
+                                "border-b-[3px] px-1.5 pb-2 transition-[color,border-color,opacity] duration-500",
+                                i < active ? LEVEL_TEXT[h.level] : "border-line text-ink-3 opacity-40",
+                            )}
+                        >
+                            {h.activeDigits}
+                        </span>
+                    ))}
+                </div>
+                <p className="m-0 min-h-[3.2em] max-w-[30em] pb-2 text-sm leading-relaxed text-ink-2" aria-live="polite">
+                    {current ? (
+                        <>
+                            <span className="font-mono text-ink">{current.fullCode}</span>
+                            {" = "}
+                            <span className={cx("font-semibold", LEVEL_TEXT[current.level].split(" ")[0])}>{t(`level.${current.level}`)}</span>
+                            {" · "}
+                            <span className={lang === "km" ? "font-khmer" : undefined}>{lang === "km" ? current.km : current.en}</span>
+                        </>
+                    ) : (
+                        t("data.readoutHint")
+                    )}
+                </p>
+            </div>
+
+            {/* 4-tier NCDD code anatomy cards */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {HIER.map((h, i) => {
+                    const on = i < active;
+                    return (
                         <Reveal
                             key={h.level}
                             delay={i * 110}
-                            className="relative rounded-2xl lg:not-last:after:absolute lg:not-last:after:-right-4 lg:not-last:after:top-1/2 lg:not-last:after:h-px lg:not-last:after:w-4 lg:not-last:after:bg-line-2 lg:not-last:after:content-['']"
+                            className={cx(
+                                "relative rounded-2xl",
+                                // Connector to the next card fills once that card is reached
+                                "lg:not-last:after:absolute lg:not-last:after:-right-4 lg:not-last:after:top-1/2 lg:not-last:after:h-px lg:not-last:after:w-4 lg:not-last:after:transition-colors lg:not-last:after:duration-500 lg:not-last:after:content-['']",
+                                i + 1 < active ? "lg:not-last:after:bg-accent" : "lg:not-last:after:bg-line-2",
+                            )}
                         >
-                            <div className="group/card relative isolate flex h-full flex-col justify-between overflow-hidden rounded-2xl glass-card p-5 dark:bg-[linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.01))]">
+                            <div
+                                ref={(el) => {
+                                    cards.current[i] = el;
+                                }}
+                                className={cx(
+                                    "group/card relative isolate flex h-full flex-col justify-between overflow-hidden rounded-2xl glass-card p-5 transition-[opacity,filter,translate] duration-500 dark:bg-[linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.01))]",
+                                    !on && "translate-y-1.5 opacity-45 grayscale",
+                                )}
+                            >
                                 {/* Dark mode: level-coloured top rim + bloom that intensifies on hover */}
                                 <span aria-hidden="true" className={cx("absolute inset-x-4 top-0 -z-1 hidden h-px bg-linear-to-r from-transparent to-transparent dark:block", LEVEL_GLOW[h.level].line)} />
                                 <span aria-hidden="true" className={cx("absolute -top-10 left-1/2 -z-1 hidden size-28 -translate-x-1/2 rounded-full opacity-25 blur-2xl transition-opacity duration-300 group-hover/card:opacity-50 dark:block", LEVEL_GLOW[h.level].bloom)} />
@@ -129,7 +191,7 @@ export function DataModel() {
                                         <span className="font-mono text-[11.5px] text-ink-3">{t("data.code")}</span>
                                         <span className="inline-flex items-center font-mono text-[13px] tracking-wider">
                                             {h.prefix && <span className="text-ink-3">{h.prefix}</span>}
-                                            <b className={cx("ml-0.5 rounded border px-1.25 py-0.5 font-semibold", LEVEL_GLOW[h.level].digitsBg)}>
+                                            <b className={cx("ml-0.5 rounded border px-1.25 py-0.5 font-semibold transition-colors duration-500", on ? LEVEL_GLOW[h.level].digitsBg : "border-line bg-surface-2/40 text-ink-3")}>
                                                 {h.activeDigits}
                                             </b>
                                         </span>
@@ -146,33 +208,41 @@ export function DataModel() {
                                 </div>
                             </div>
                         </Reveal>
-                    ))}
-                </div>
+                    );
+                })}
+            </div>
+        </>
+    );
+}
 
-                {/* 6-Card Bento Grid */}
-                <Reveal delay={120} className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {FEATURES.map((f, i) => (
-                        <Reveal key={f.n} delay={160 + i * 65} className="flex">
-                            <div className="group/feat relative flex w-full flex-col justify-between overflow-hidden rounded-2xl glass-card p-6 sm:p-7 dark:bg-[#060b16]/85 dark:hover:bg-[#0a1224]/95">
-                                <div>
-                                    <div className="mb-5 flex items-center justify-between gap-3">
-                                        <div className="grid size-10 place-items-center rounded-xl glass-pill text-accent transition-shadow duration-300 [&_svg]:size-5 dark:bg-accent-soft dark:shadow-[0_0_0_1px_color-mix(in_srgb,var(--og-accent)_30%,transparent),0_0_22px_-6px_var(--og-accent)] dark:group-hover/feat:shadow-[0_0_0_1px_color-mix(in_srgb,var(--og-accent)_55%,transparent),0_0_30px_-4px_var(--og-accent)]">
-                                            <Icon name={f.icon} />
-                                        </div>
-                                        <span className="rounded-full border border-line/80 bg-surface/60 px-2.5 py-0.5 font-mono text-[10.5px] font-medium text-ink-3">
-                                            {f.tag}
-                                        </span>
-                                    </div>
-                                    <h3 className="mb-2 mt-0 text-[16.5px] font-semibold tracking-[-.01em] text-ink">
+export function DataModel() {
+    const { t, rt } = useI18n();
+    return (
+        <section className={navyBand} id="data">
+            <Glows />
+            <div className={cx(wrap, "relative")}>
+                <SectionHead kicker={t("data.kicker")} title={t("data.title")} intro={t("data.intro")} />
+
+                <TierStory />
+
+                {/* Feature spec sheet: one panel, hairline-divided cells, so the tier cards above stay the focus */}
+                <Reveal delay={120} className="mt-12 overflow-hidden rounded-2xl border border-line">
+                    <div className="grid grid-cols-1 gap-px bg-line sm:grid-cols-2 lg:grid-cols-3">
+                        {FEATURES.map((f, i) => (
+                            <Reveal key={f.n} delay={160 + i * 65} className="group/feat flex flex-col bg-surface p-6 transition-colors duration-300 hover:bg-surface-2">
+                                <div className="mb-4 flex items-center gap-3">
+                                    <span className="grid size-9 flex-none place-items-center rounded-lg bg-accent-soft text-accent shadow-[0_0_0_1px_color-mix(in_srgb,var(--og-accent)_30%,transparent)] transition-shadow duration-300 group-hover/feat:shadow-[0_0_0_1px_color-mix(in_srgb,var(--og-accent)_55%,transparent),0_0_24px_-6px_var(--og-accent)] [&_svg]:size-4.5">
+                                        <Icon name={f.icon} />
+                                    </span>
+                                    <h3 className="m-0 text-[16px] font-semibold tracking-[-.01em] text-ink km:font-khmer">
                                         {t(`data.f${f.n}Title` as MessageKey)}
                                     </h3>
-                                    <p className="rich m-0 text-sm leading-relaxed text-ink-2">
-                                        {rt(`data.f${f.n}Body` as MessageKey)}
-                                    </p>
                                 </div>
-                            </div>
-                        </Reveal>
-                    ))}
+                                <p className="rich m-0 flex-1 text-sm leading-relaxed text-ink-2">{rt(`data.f${f.n}Body` as MessageKey)}</p>
+                                <span className="mt-4 font-mono text-[10.5px] uppercase tracking-[.08em] text-ink-3">{f.tag}</span>
+                            </Reveal>
+                        ))}
+                    </div>
                 </Reveal>
             </div>
         </section>
@@ -255,7 +325,7 @@ export function Quickstart() {
     const activeSnippet = CODE_SNIPPETS[tabIdx];
 
     return (
-        <section className={cx(section, "relative overflow-hidden")}>
+        <section className={cx(section, "relative overflow-hidden")} id="quickstart">
             <Parallax speed={0.35} className="pointer-events-none absolute -left-24 top-1/3" aria-hidden="true">
                 <div className="size-96 rounded-full bg-water/10 blur-[90px] dark:bg-water/15" />
             </Parallax>
@@ -265,10 +335,14 @@ export function Quickstart() {
                 className="pointer-events-none absolute -inset-y-24 inset-x-0 hidden bg-[linear-gradient(var(--og-line)_1px,transparent_1px),linear-gradient(90deg,var(--og-line)_1px,transparent_1px)] bg-size-[56px_56px] mask-[radial-gradient(ellipse_55%_60%_at_72%_50%,#000_10%,transparent_75%)] dark:block"
                 aria-hidden="true"
             />
-            <div className={cx(wrap, "relative grid grid-cols-[minmax(0,1fr)] items-start gap-12 lg:grid-cols-[1fr_1.18fr]")}>
-                <Reveal from="left" className="min-w-0">
-                    <div className={kicker}>{t("quick.kicker")}</div>
-                    <h2 className={sectionH2}>{t("quick.title")}</h2>
+            <div className={cx(wrap, "relative grid grid-cols-[minmax(0,1fr)] items-center gap-12 lg:grid-cols-[1fr_1.18fr]")}>
+                <Reveal from="words" className="min-w-0">
+                    <div className={kicker}>
+                        <span data-word="">{t("quick.kicker")}</span>
+                    </div>
+                    <h2 className={sectionH2}>
+                        <Words text={t("quick.title")} start={1} />
+                    </h2>
                     <ol className="mt-7 grid list-none gap-5 p-0">
                         {([1, 2, 3] as const).map((n) => (
                             <li
@@ -344,25 +418,65 @@ const EXT_STYLES = {
     json: "bg-accent-soft text-accent border border-accent/20 dark:shadow-[0_0_20px_-6px_var(--og-accent)]",
 } as const;
 
-/** Dark mode: card hover rim + glow tinted by file type */
+/** Dark mode: panel hover rim + glow tinted by file type */
 const EXT_HOVER = {
     geo: "dark:hover:border-water/45 dark:hover:shadow-[0_18px_40px_-14px_rgba(0,0,0,.8),0_0_28px_-8px_var(--og-water)]",
     csv: "dark:hover:border-ok/45 dark:hover:shadow-[0_18px_40px_-14px_rgba(0,0,0,.8),0_0_28px_-8px_var(--og-ok)]",
     json: "dark:hover:border-accent/45 dark:hover:shadow-[0_18px_40px_-14px_rgba(0,0,0,.8),0_0_28px_-8px_var(--og-accent)]",
 } as const;
 
+interface FileRow {
+    href: string;
+    name: string;
+    sub: string;
+    /** Downloads get the download icon; documents open in a new tab */
+    open?: boolean;
+}
+
+function FileGroup({ kind, ext, title, meta, rows, footer }: { kind: keyof typeof EXT_STYLES; ext: string; title: string; meta: string; rows: FileRow[]; footer?: ReactNode }) {
+    return (
+        <div
+            className={cx(
+                "flex h-full flex-col rounded-2xl glass-card p-2",
+                "dark:bg-[linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015))]",
+                EXT_HOVER[kind],
+            )}
+        >
+            <div className="flex items-center gap-3 border-b border-line/60 px-3 pb-3.5 pt-2.5">
+                <span className={cx("grid size-10 flex-none place-items-center rounded-xl text-center font-mono text-[9.5px] font-semibold uppercase leading-[1.1] shadow-xs", EXT_STYLES[kind])}>
+                    {ext}
+                </span>
+                <div className="min-w-0">
+                    <b className="block text-[15px] font-semibold text-ink km:font-khmer">{title}</b>
+                    <span className="block font-mono text-[11px] text-ink-3">{meta}</span>
+                </div>
+            </div>
+            <ul className="m-0 mt-1.5 grid list-none gap-0.5 p-0">
+                {rows.map((r) => (
+                    <li key={r.href}>
+                        <a
+                            href={r.href}
+                            {...(r.open ? { target: "_blank", rel: "noopener noreferrer" } : { download: true })}
+                            className="group/row flex items-center gap-3 rounded-xl px-3 py-2.5 no-underline transition-colors hover:bg-surface-2/70"
+                        >
+                            <div className="min-w-0 flex-1">
+                                <span className="block truncate font-mono text-[13px] font-medium text-ink transition-colors group-hover/row:text-accent">{r.name}</span>
+                                <span className="block truncate text-[12.5px] text-ink-3 km:font-khmer">{r.sub}</span>
+                            </div>
+                            <Icon name={r.open ? "ext" : "download"} className="size-4 flex-none text-ink-3 transition-colors group-hover/row:text-accent" />
+                        </a>
+                    </li>
+                ))}
+            </ul>
+            {footer && <div className="mt-auto px-3 pb-2 pt-3">{footer}</div>}
+        </div>
+    );
+}
+
 export function Downloads() {
     const { t } = useI18n();
-    const items: { href: string; ext: string; kind: keyof typeof EXT_STYLES; name: string; sub: string; badge: string }[] = [
-        { href: "/api/boundaries/raw/provinces.geojson", ext: "geo json", kind: "geo", name: "province.geojson", sub: t("downloads.polygons", { n: 25 }), badge: "WGS84" },
-        { href: "/api/boundaries/raw/districts.geojson", ext: "geo json", kind: "geo", name: "district.geojson", sub: t("downloads.polygons", { n: 197 }), badge: "WGS84" },
-        { href: "/api/boundaries/raw/communes.geojson", ext: "geo json", kind: "geo", name: "commune.geojson", sub: t("downloads.polygons", { n: "1,633" }), badge: "WGS84" },
-        { href: "/data/CambodiaProvinceList.csv", ext: "csv", kind: "csv", name: "CambodiaProvinceList.csv", sub: t("downloads.provinceList"), badge: "UTF-8" },
-        { href: "/data/CambodiaVillagesList.csv", ext: "csv", kind: "csv", name: "CambodiaVillagesList.csv", sub: t("downloads.allVillages"), badge: "UTF-8" },
-        { href: "/opengeo-cambodia.postman_collection.json", ext: "json", kind: "json", name: t("downloads.postman"), sub: t("downloads.postmanSub"), badge: "v2.1" },
-    ];
     return (
-        <section className={cx(washBand, "overflow-hidden")}>
+        <section className={cx(washBand, "overflow-hidden")} id="downloads">
             <Parallax speed={0.4} className="pointer-events-none absolute -right-24 -top-16" aria-hidden="true">
                 <div className="size-100 rounded-full bg-accent/10 blur-[90px]" />
             </Parallax>
@@ -372,59 +486,61 @@ export function Downloads() {
             <GlowEdge position="top" tone="water" />
             <div className={cx(wrap, "relative")}>
                 <SectionHead kicker={t("downloads.kicker")} title={t("downloads.title")} intro={t("downloads.intro")} />
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {items.map((d, i) => (
-                        <Reveal key={d.href} delay={(i % 3) * 90 + Math.floor(i / 3) * 140} className="flex">
-                            <a
-                                className={cx(
-                                    "group/dl flex w-full items-center gap-3.5 rounded-2xl glass-card px-4.5 py-4 text-ink no-underline",
-                                    "dark:bg-[linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015))]",
-                                    EXT_HOVER[d.kind],
-                                )}
-                                href={d.href}
-                                download
-                            >
-                                <span className={cx("grid size-12 flex-none place-items-center rounded-xl text-center font-mono text-[10.5px] font-semibold uppercase leading-[1.1] shadow-xs", EXT_STYLES[d.kind])}>
-                                    {d.ext}
-                                </span>
-                                <div className="min-w-0 flex-1">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <b className="truncate text-sm font-semibold group-hover/dl:text-accent transition-colors">{d.name}</b>
-                                        <span className="rounded border border-line/70 bg-surface-2/60 px-1.5 py-0.5 font-mono text-[10px] text-ink-3">
-                                            {d.badge}
-                                        </span>
-                                    </div>
-                                    <span className="mt-0.5 block truncate text-[12.5px] text-ink-3">{d.sub}</span>
-                                </div>
-                            </a>
-                        </Reveal>
-                    ))}
+                <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    <Reveal delay={0}>
+                        <FileGroup
+                            kind="geo"
+                            ext="geo json"
+                            title={t("downloads.groupGeo")}
+                            meta="GeoJSON · WGS84"
+                            rows={[
+                                { href: "/api/boundaries/raw/provinces.geojson", name: "province.geojson", sub: t("downloads.polygons", { n: 25 }) },
+                                { href: "/api/boundaries/raw/districts.geojson", name: "district.geojson", sub: t("downloads.polygons", { n: 197 }) },
+                                { href: "/api/boundaries/raw/communes.geojson", name: "commune.geojson", sub: t("downloads.polygons", { n: "1,633" }) },
+                            ]}
+                        />
+                    </Reveal>
+                    <Reveal delay={90}>
+                        <FileGroup
+                            kind="csv"
+                            ext="csv"
+                            title={t("downloads.groupCsv")}
+                            meta="CSV · UTF-8"
+                            rows={[
+                                { href: "/data/CambodiaProvinceList.csv", name: "CambodiaProvinceList.csv", sub: t("downloads.provinceList") },
+                                { href: "/data/CambodiaVillagesList.csv", name: "CambodiaVillagesList.csv", sub: t("downloads.allVillages") },
+                            ]}
+                        />
+                    </Reveal>
+                    <Reveal delay={180} className="md:col-span-2 lg:col-span-1">
+                        <FileGroup
+                            kind="json"
+                            ext="dev"
+                            title={t("downloads.groupTools")}
+                            meta="Postman · llms.txt"
+                            rows={[
+                                { href: "/opengeo-cambodia.postman_collection.json", name: "postman_collection.json", sub: t("downloads.postmanSub") },
+                                { href: "/llms.txt", name: "llms.txt", sub: t("downloads.llmsSub"), open: true },
+                                { href: "/llms-full.txt", name: "llms-full.txt", sub: t("downloads.llmsFullSub"), open: true },
+                            ]}
+                            footer={<PostmanRunButton />}
+                        />
+                    </Reveal>
                 </div>
-                <Reveal className="mt-7 flex flex-wrap items-center justify-center gap-3 rounded-2xl glass-panel-subtle px-5 py-3.5 text-[13px] text-ink-2">
-                    <span>{t("downloads.postmanSub")} —</span>
-                    <PostmanRunButton />
-                    <span className="text-line-2">·</span>
-                    <a
-                        href="/openapi.json"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-mono text-xs font-medium text-accent hover:underline"
-                    >
-                        <span>OpenAPI 3.1 Spec</span>
-                        <Icon name="ext" className="size-3" />
-                    </a>
-                </Reveal>
             </div>
         </section>
     );
 }
 
+const TRY_COMMAND = `curl ${PROD_ORIGIN}/api/admin/provinces`;
+
 export function Cta() {
     const { t } = useI18n();
+    const { copy } = useToast();
     return (
         // Light: inverted ink band (black, white type).
         // Dark: instead of a glaring white slab, a deep teal→midnight band lit by brand glows, with light type.
-        <section className="relative overflow-hidden bg-ink py-16 text-bg sm:py-22 dark:bg-[linear-gradient(120deg,#042f2e_0%,#06131f_45%,#071a33_100%)] dark:text-ink">
+        <section id="start" className="relative overflow-hidden bg-ink py-16 text-bg sm:py-22 dark:bg-[linear-gradient(120deg,#042f2e_0%,#061418_45%,#072029_100%)] dark:text-ink">
             {/* Dark mode: brand light pools + top rim */}
             <Parallax speed={0.35} className="pointer-events-none absolute -left-24 -top-32 hidden dark:block" aria-hidden="true">
                 <div className="size-110 rounded-full bg-accent/25 blur-[100px]" />
@@ -440,13 +556,27 @@ export function Cta() {
                 </svg>
             </Parallax>
             <div className={cx(wrap, "relative grid items-center gap-8 lg:grid-cols-[1.35fr_1fr]")}>
-                <Reveal from="left">
-                    <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-bg/20 bg-bg/10 px-3 py-1 font-mono text-[11px] font-medium text-bg/85 dark:border-accent/30 dark:bg-accent/10 dark:text-accent">
+                <Reveal from="words" className="min-w-0">
+                    <div data-word="" className="mb-3 inline-flex items-center gap-2 rounded-full border border-bg/20 bg-bg/10 px-3 py-1 font-mono text-[11px] font-medium text-bg/85 dark:border-accent/30 dark:bg-accent/10 dark:text-accent">
                         <span className="size-1.5 rounded-full bg-ok animate-pulse" />
                         <span>OpenGeo Cambodia API · Ready for Production</span>
                     </div>
-                    <h2 className="mb-2.5 mt-0 font-display text-[clamp(26px,3.2vw,38px)] font-bold leading-[1.15] tracking-tight km:font-khmer km:tracking-normal km:text-[clamp(26px,3.2vw,36px)] km:font-semibold km:leading-[1.4]">{t("cta.title")}</h2>
+                    <h2 className="mb-2.5 mt-0 font-display text-[clamp(26px,3.2vw,38px)] font-bold leading-[1.15] tracking-tight km:font-khmer km:tracking-normal km:text-[clamp(26px,3.2vw,36px)] km:font-semibold km:leading-[1.4]"><Words text={t("cta.title")} start={1} /></h2>
                     <p className="m-0 max-w-[38em] opacity-75 dark:text-ink-2 dark:opacity-100">{t("cta.body")}</p>
+                    {/* The promise above, as something to paste right now */}
+                    <button
+                        type="button"
+                        onClick={() => copy(TRY_COMMAND)}
+                        aria-label={`${t("common.copy")}: ${TRY_COMMAND}`}
+                        className="group/cmd mt-6 flex w-full max-w-[42rem] cursor-pointer items-center gap-3 rounded-xl border border-bg/15 bg-bg/5 px-4 py-3 text-left font-mono text-[13px] text-bg/90 transition-colors hover:border-bg/35 hover:bg-bg/10 dark:border-line-2 dark:bg-white/5 dark:text-ink dark:hover:border-accent/50"
+                    >
+                        <span className="text-bg/45 dark:text-accent" aria-hidden="true">$</span>
+                        <span className="min-w-0 flex-1 truncate">{TRY_COMMAND}</span>
+                        <span className="inline-flex flex-none items-center gap-1.5 font-sans text-xs font-medium text-bg/60 group-hover/cmd:text-bg dark:text-ink-3 dark:group-hover/cmd:text-accent km:font-khmer [&_svg]:size-3.5">
+                            <Icon name="copy" />
+                            {t("common.copy")}
+                        </span>
+                    </button>
                 </Reveal>
                 <Reveal from="right" delay={120} className="flex flex-wrap gap-3 lg:justify-end">
                     <Link
@@ -459,18 +589,16 @@ export function Cta() {
                     >
                         {t("cta.docs")} <Icon name="arrow" />
                     </Link>
-                    <a
+                    <Link
                         className={cx(
                             btn,
-                            "border-bg/30 bg-transparent text-bg hover:border-bg/70 font-mono text-xs",
-                            "dark:border-line-2 dark:bg-white/5 dark:text-ink dark:backdrop-blur-md dark:hover:border-accent/60 dark:hover:text-accent",
+                            "border-bg/30! bg-bg/5 text-bg hover:border-bg/60! hover:bg-bg/10",
+                            "dark:border-line-2! dark:bg-white/5 dark:text-ink dark:backdrop-blur-md dark:hover:border-accent/60! dark:hover:text-accent",
                         )}
-                        href="/api/info"
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        to="/map"
                     >
-                        /api/info
-                    </a>
+                        <Icon name="map" /> {t("cta.map")}
+                    </Link>
                 </Reveal>
             </div>
         </section>
