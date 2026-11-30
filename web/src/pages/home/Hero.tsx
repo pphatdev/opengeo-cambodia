@@ -8,6 +8,7 @@ import { useI18n } from "../../i18n";
 import { apiGet, fmt, PROD_ORIGIN } from "../../lib/api";
 import { useToast } from "../../lib/toast";
 import type { AdminStats, ApiEnvelope, Level } from "../../lib/types";
+import { VERSION_LABEL } from "../../lib/version";
 import { HeroMap } from "./HeroMap";
 
 const HERO_ENDPOINTS = [
@@ -150,7 +151,7 @@ export function Hero() {
                                     <span className="absolute inline-flex size-full animate-ping rounded-full bg-accent opacity-75" />
                                     <span className="relative inline-flex size-1.75 rounded-full bg-accent" />
                                 </span>
-                                v1.13
+                                {VERSION_LABEL}
                             </span>
                             <span>{t("hero.eyebrow")}</span>
                         </div>
