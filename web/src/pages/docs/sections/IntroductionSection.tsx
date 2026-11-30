@@ -2,7 +2,7 @@ import introMd from "../content/01-introduction.md?raw";
 import { Markdown } from "../Markdown";
 import { Icon } from "../../../components/Icon";
 import { PostmanRunButton } from "../../../components/PostmanRunButton";
-import { cx, kicker } from "../../../components/ui";
+import { cx } from "../../../components/ui";
 import { useI18n } from "../../../i18n";
 import { PROD_ORIGIN } from "../../../lib/api";
 import { useToast } from "../../../lib/toast";
@@ -18,7 +18,6 @@ export function IntroductionSection() {
 
     return (
         <section id="introduction">
-            <div className={kicker}>{t("docs.kicker")}</div>
             <Markdown content={introMd} />
             <div className="mb-4.5 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3.5">
                 <span className="font-mono text-[11px] font-semibold uppercase tracking-[.08em] text-ink-3 km:font-khmer km:normal-case km:tracking-normal">{t("docs.baseUrl")}</span>

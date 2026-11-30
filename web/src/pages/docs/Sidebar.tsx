@@ -1,169 +1,86 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
 import { Icon } from "../../components/Icon";
 import { LangSwitch, REPO_URL } from "../../components/Nav";
 import { cx, focusRing, iconBtn } from "../../components/ui";
-import { useI18n, type MessageKey } from "../../i18n";
+import { useI18n } from "../../i18n";
 import { useTheme } from "../../lib/theme";
-import { ENDPOINTS, GROUPS } from "./endpoints";
-
-interface NavLink {
-    href: string;
-    label: string;
-    /** Endpoint path, shown as the tooltip */
-    path?: string;
-    verb?: boolean;
-    filter: string;
-    tag?: string;
-    children?: NavLink[];
-}
+import type { Chapter, Part } from "./outline";
 
 /** Small badges for endpoints worth calling out */
 const ENDPOINT_TAGS: Record<string, string> = {
-    "b-zone": "PIP",
+    "ep-b-zone": "PIP",
 };
 
-/** Flat list of endpoint rows in ENDPOINTS order; the row shows the localized title, the path is the tooltip */
-function endpointLinks(endpoints: typeof ENDPOINTS, titleOf: (e: (typeof ENDPOINTS)[number]) => string): NavLink[] {
-    return endpoints.map((e) => ({
-        href: `ep-${e.id}`,
-        label: titleOf(e),
-        path: e.path,
-        verb: true,
-        tag: ENDPOINT_TAGS[e.id],
-        // Filter matches the path and the title in both languages
-        filter: `${e.path} ${e.title.en} ${e.title.km}`.toLowerCase(),
-    }));
-}
+const partHead = "mb-1.5 mt-0 flex items-baseline gap-2 pl-2.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-ink-3 km:font-khmer km:text-xs km:normal-case km:tracking-normal";
+const row = "relative flex items-center gap-2 rounded-[7px] px-2.5 py-1.25 text-[13.5px] leading-[1.4] no-underline transition-colors";
 
-function flatten(links: NavLink[]): NavLink[] {
-    return links.flatMap((l) => [{ ...l, children: [] }, ...flatten(l.children ?? [])]);
-}
-
-/** Does this subtree contain the active section? (keeps the parent highlighted path readable) */
-function containsActive(link: NavLink, active: string): boolean {
-    return link.href === active || (link.children ?? []).some((c) => containsActive(c, active));
-}
-
-const GUIDE: [string, MessageKey][] = [
-    ["introduction", "docs.navIntro"],
-    ["quickstart", "docs.navQuickstart"],
-    ["concepts", "docs.navConcepts"],
-    ["responses", "docs.navResponses"],
-    ["rate-limits", "docs.navLimits"],
-    ["best-practices", "docs.navBestPractices"],
-];
-
-const REFERENCE: [string, MessageKey][] = [
-    ["model-admin", "docs.navAdminItem"],
-    ["model-boundary", "docs.navBoundary"],
-    ["model-geocode", "docs.navGeocode"],
-    ["downloads", "docs.navDownloads"],
-    ["llms", "docs.navLlms"],
-    ["source", "docs.navSource"],
-];
-
-/** Nested list; children sit inside a continuous guide line, active row marks the line in accent. */
-function NavTree({
-    links,
-    active,
-    onNavigate,
-    depth,
-}: {
-    links: NavLink[];
-    active: string;
-    onNavigate: () => void;
-    depth: number;
-}) {
+function EndpointRow({ e, active, onNavigate }: { e: Chapter["endpoints"][number]; active: string; onNavigate: () => void }) {
+    const isActive = active === e.id;
     return (
-        <ul
-            className={cx(
-                "m-0 list-none p-0",
-                depth > 0 && "relative ml-3.25 border-l border-line pl-2",
-            )}
-        >
-            {links.map((l) => {
-                const isActive = active === l.href;
-                const inPath = !isActive && depth === 0 && (l.children?.length ?? 0) > 0 && containsActive(l, active);
-                return (
-                    <li key={l.href} className="m-0 p-0">
-                        <a
-                            href={`#${l.href}`}
-                            onClick={onNavigate}
-                            title={l.path ? `GET ${l.path}` : undefined}
-                            aria-current={isActive ? "location" : undefined}
-                            className={cx(
-                                "relative flex items-center gap-2 rounded-[7px] px-2.5 py-1.25 text-[13.5px] leading-[1.4] no-underline transition-colors",
-                                // Child rows: an accent tick sits exactly on the parent's guide line when active
-                                depth > 0 && "before:absolute before:-left-2.25 before:inset-y-1 before:w-0.5 before:rounded-full before:content-['']",
-                                isActive
-                                    ? cx("bg-surface font-medium text-ink", depth > 0 ? "before:bg-accent" : "shadow-[inset_2px_0_0_var(--og-accent)]")
-                                    : cx("text-ink-2 hover:bg-surface-2 hover:text-ink", inPath && "text-ink"),
-                            )}
-                        >
-                            {l.verb ? (
-                                <>
-                                    <span className="w-6.5 flex-none font-mono text-[9.5px] font-semibold text-ok">GET</span>
-                                    <span className="min-w-0 truncate text-[13px] km:font-khmer">{l.label}</span>
-                                    {l.tag && (
-                                        <span className="ml-auto flex-none rounded bg-surface-2 px-1.5 py-px font-mono text-[10px] text-ink-3">
-                                            {l.tag}
-                                        </span>
-                                    )}
-                                </>
-                            ) : (
-                                l.label
-                            )}
-                        </a>
-                        {l.children && l.children.length > 0 && (
-                            <NavTree links={l.children} active={active} onNavigate={onNavigate} depth={depth + 1} />
-                        )}
-                    </li>
-                );
-            })}
-        </ul>
+        <li className="m-0 p-0">
+            <a
+                href={`#${e.id}`}
+                onClick={onNavigate}
+                title={`GET ${e.path}`}
+                aria-current={isActive ? "location" : undefined}
+                className={cx(
+                    row,
+                    // An accent tick sits exactly on the chapter's guide line when active
+                    "before:absolute before:-left-2.25 before:inset-y-1 before:w-0.5 before:rounded-full before:content-['']",
+                    isActive ? "bg-surface font-medium text-ink before:bg-accent" : "text-ink-2 hover:bg-surface-2 hover:text-ink",
+                )}
+            >
+                <span className="w-6.5 flex-none font-mono text-[9.5px] font-semibold text-ok">GET</span>
+                <span className="min-w-0 truncate text-[13px] km:font-khmer">{e.title}</span>
+                {ENDPOINT_TAGS[e.id] && (
+                    <span className="ml-auto flex-none rounded bg-surface-2 px-1.5 py-px font-mono text-[10px] text-ink-3">{ENDPOINT_TAGS[e.id]}</span>
+                )}
+            </a>
+        </li>
     );
 }
 
-export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }) {
+function ChapterRow({ c, active, current, onNavigate }: { c: Chapter; active: string; current: Chapter; onNavigate: () => void }) {
+    const isActive = active === c.id;
+    const inChapter = current.id === c.id;
+    return (
+        <a
+            href={`#${c.id}`}
+            onClick={onNavigate}
+            aria-current={isActive ? "location" : undefined}
+            className={cx(
+                row,
+                isActive
+                    ? "bg-surface font-medium text-ink shadow-[inset_2px_0_0_var(--og-accent)]"
+                    : cx("text-ink-2 hover:bg-surface-2 hover:text-ink", inChapter && "font-medium text-ink"),
+            )}
+        >
+            <span className={cx("w-5 flex-none font-mono text-[11px]", inChapter ? "text-accent" : "text-ink-3")}>{c.label}</span>
+            <span className="min-w-0 km:font-khmer">{c.title}</span>
+        </a>
+    );
+}
+
+export function Sidebar({
+    parts,
+    active,
+    current,
+    total,
+    open,
+    onNavigate,
+}: {
+    parts: Part[];
+    active: string;
+    current: Chapter;
+    total: number;
+    open: boolean;
+    onNavigate: () => void;
+}) {
     const { toggle } = useTheme();
-    const { t, tx } = useI18n();
+    const { t } = useI18n();
     const [query, setQuery] = useState("");
-    const [active, setActive] = useState("introduction");
     const q = query.trim().toLowerCase();
-
-    const groups = useMemo(() => {
-        const plain = (items: [string, MessageKey][]): NavLink[] =>
-            items.map(([href, key]) => {
-                const label = t(key);
-                return { href, label, filter: label.toLowerCase() };
-            });
-        return [
-            { title: t("docs.groupGuide"), links: plain(GUIDE) },
-            ...GROUPS.map((g) => ({
-                title: tx(g.title),
-                links: endpointLinks(ENDPOINTS.filter((e) => e.group === g.id), (e) => tx(e.title)),
-            })),
-            { title: t("docs.groupReference"), links: plain(REFERENCE) },
-        ];
-    }, [t, tx]);
-
-    // Scrollspy: highlight the first visible section (ids don't change with language)
-    useEffect(() => {
-        const ids = [...GUIDE.map((g) => g[0]), ...ENDPOINTS.map((e) => `ep-${e.id}`), ...REFERENCE.map((r) => r[0])];
-        const els = ids.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => !!el);
-        const visible = new Map<string, boolean>();
-        const io = new IntersectionObserver(
-            (entries) => {
-                entries.forEach((e) => visible.set(e.target.id, e.isIntersecting));
-                const first = els.find((el) => visible.get(el.id));
-                if (first) setActive(first.id);
-            },
-            { rootMargin: "-80px 0px -65% 0px" },
-        );
-        els.forEach((el) => io.observe(el));
-        return () => io.disconnect();
-    }, []);
 
     return (
         <aside
@@ -176,6 +93,20 @@ export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () =>
                 open ? "translate-x-0 shadow-card" : "translate-x-[-105%]",
             )}
         >
+            {/* Handbook spine: title and reading position */}
+            <div className="mb-4 rounded-xl border border-line bg-surface px-3 py-2.5">
+                <div className="flex items-center gap-1.5 text-[13px] font-semibold text-ink km:font-khmer">
+                    <Icon name="book" className="size-3.5 text-accent" />
+                    {t("docs.handbook")}
+                </div>
+                <div className="mt-1.5 flex items-center gap-2">
+                    <div className="h-1 flex-1 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+                        <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${(current.number / total) * 100}%` }} />
+                    </div>
+                    <span className="flex-none font-mono text-[10.5px] text-ink-3 km:font-khmer">{t("docs.chapterOf", { n: current.number, total })}</span>
+                </div>
+            </div>
+
             <div className="relative mb-4.5">
                 <Icon name="search" className="absolute left-2.5 top-2.5 size-3.75 text-ink-3" />
                 <input
@@ -187,17 +118,41 @@ export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () =>
                     className={cx("h-9 w-full rounded-[9px] border border-line bg-surface pl-8 pr-2.5 text-[13.5px] text-ink km:font-khmer", focusRing)}
                 />
             </div>
-            {groups.map((g) => {
-                // Filtering shows a flat list (tree context would hide why something matched)
-                const links = q ? flatten(g.links).filter((l) => l.filter.includes(q)) : g.links;
-                if (!links.length) return null;
+
+            {parts.map((p) => {
+                // Filtering shows matching chapters and endpoints as a flat list
+                const chapters = q ? p.chapters.filter((c) => c.title.toLowerCase().includes(q)) : p.chapters;
+                const endpoints = q ? p.chapters.flatMap((c) => c.endpoints.filter((e) => e.filter.includes(q))) : [];
+                if (!chapters.length && !endpoints.length) return null;
                 return (
-                    <div className="mb-5" key={g.title}>
-                        <h6 className="mb-1.5 mt-0 pl-2.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-ink-3 km:font-khmer km:text-xs km:normal-case km:tracking-normal">{g.title}</h6>
-                        <NavTree links={links} active={active} onNavigate={onNavigate} depth={0} />
+                    <div className="mb-5" key={p.id}>
+                        <h6 className={partHead}>
+                            <span className="text-accent">{t("docs.part", { n: p.numeral })}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{p.title}</span>
+                        </h6>
+                        <ol className="m-0 list-none p-0">
+                            {chapters.map((c) => (
+                                <li key={c.id} className="m-0 p-0">
+                                    <ChapterRow c={c} active={active} current={current} onNavigate={onNavigate} />
+                                    {/* Endpoints unfold under the chapter being read */}
+                                    {!q && c.endpoints.length > 0 && current.id === c.id && (
+                                        <ul className="relative m-0 mb-1 ml-3.25 list-none border-l border-line p-0 pl-2">
+                                            {c.endpoints.map((e) => <EndpointRow key={e.id} e={e} active={active} onNavigate={onNavigate} />)}
+                                        </ul>
+                                    )}
+                                </li>
+                            ))}
+                        </ol>
+                        {endpoints.length > 0 && (
+                            <ul className="m-0 mt-1 list-none p-0">
+                                {endpoints.map((e) => <EndpointRow key={e.id} e={e} active={active} onNavigate={onNavigate} />)}
+                            </ul>
+                        )}
                     </div>
                 );
             })}
+
             {/* Quick utilities on mobile drawer */}
             <div className="mt-6 flex items-center justify-between border-t border-line pt-4 lg:hidden">
                 <Link to="/docs" onClick={onNavigate} className="text-xs font-semibold text-accent no-underline">

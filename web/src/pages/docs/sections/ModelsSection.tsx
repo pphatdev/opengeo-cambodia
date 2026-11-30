@@ -3,20 +3,26 @@ import boundaryModelMd from "../content/07-model-boundary.md?raw";
 import geocodeModelMd from "../content/08-model-geocode.md?raw";
 import { Markdown } from "../Markdown";
 
-export function ModelsSection() {
+export function AdminModelSection() {
     return (
-        <>
-            <section id="model-admin">
-                <Markdown content={adminModelMd} />
-            </section>
+        <section id="model-admin">
+            <Markdown content={adminModelMd} />
+        </section>
+    );
+}
 
-            <section id="model-boundary">
-                <Markdown content={boundaryModelMd} />
-            </section>
+export function BoundaryModelSection() {
+    return (
+        <section id="model-boundary">
+            <Markdown content={boundaryModelMd} />
+        </section>
+    );
+}
 
-            <section id="model-geocode">
-                <Markdown content={geocodeModelMd} />
-            </section>
-        </>
+export function GeocodeModelSection() {
+    return (
+        <section id="model-geocode">
+            <Markdown content={geocodeModelMd} />
+        </section>
     );
 }
