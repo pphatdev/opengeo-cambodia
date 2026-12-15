@@ -276,6 +276,9 @@ app.get("/", (c) => {
     });
 });
 
+// The bare /api path has no data of its own: send it to the endpoint index
+app.get("/api", (c) => c.redirect("/api/info", 302));
+
 // 8. Mount API Routes
 app.route("/api/admin", adminRoutes);
 app.route("/api/boundaries", boundariesRoutes);
