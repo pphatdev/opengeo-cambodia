@@ -2,14 +2,14 @@
 
 ARG DENO_VERSION=2.9.8
 
-# ---- Build: React web app, llms.txt files and sitemap ----
+# ---- Build: llms.txt files ----
 FROM denoland/deno:${DENO_VERSION} AS build
 WORKDIR /app
 
 COPY . .
 RUN deno install && deno task build
 
-# ---- Runtime: Deno API server serving the API, SPA and static files ----
+# ---- Runtime: Deno API server serving the API and data files ----
 FROM denoland/deno:${DENO_VERSION}
 WORKDIR /app
 
@@ -20,10 +20,9 @@ ENV NODE_ENV=production \
 COPY --from=build --chown=deno:deno /app/deno.json ./
 COPY --from=build --chown=deno:deno /app/src ./src
 COPY --from=build --chown=deno:deno /app/public ./public
-COPY --from=build --chown=deno:deno /app/dist/client ./dist/client
 COPY --from=build --chown=deno:deno /app/llms.txt /app/llms-full.txt ./
 
-# Cache only the npm packages the API imports (skips vite, wrangler and other build tooling)
+# Cache only the npm packages the API imports (skips wrangler and other build tooling)
 ENV DENO_DIR=/deno-dir
 RUN deno cache --node-modules-dir=none src/index.ts && chown -R deno:deno /app /deno-dir
 

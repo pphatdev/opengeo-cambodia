@@ -1,7 +1,6 @@
 {
-    // API, worker and scripts run on Deno; the web app (web/) stays a Vite + TypeScript project
     "deno.enable": true,
-    "deno.enablePaths": ["src", "scripts"],
+    "deno.enablePaths": ["src"],
     "deno.lint": true,
     "deno.config": "./deno.json"
 }

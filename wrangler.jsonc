@@ -7,23 +7,16 @@
     "nodejs_compat"
   ],
   "assets": {
-    "directory": "./dist/client",
-    "binding": "ASSETS",
-    // "/" would otherwise be answered by dist/client/index.html before the Worker runs, which breaks
-    // the JSON API root (Accept: application/json) and the server-side SEO tags on the home page.
-    "run_worker_first": ["/"]
+    "directory": "./public",
+    "binding": "ASSETS"
   },
   // Per-deploy version id: namespaces the edge cache so old responses are never served after a deploy
   "version_metadata": {
     "binding": "CF_VERSION_METADATA"
   },
-  "routes": [
-    {
-      "pattern": "opengeo-cambodia.pphat.me",
-      "custom_domain": true,
-      "zone_name": "pphat.me"
-    }
-  ],
+  // No route of its own: the web Worker (pphatdev/opengeo-cambodia.pphat.me) owns the domain and
+  // passes API paths here through a service binding.
+  "workers_dev": false,
   "vars": {
     "NODE_ENV": "production",
     "APP_DOMAIN": "opengeo-cambodia.pphat.me",

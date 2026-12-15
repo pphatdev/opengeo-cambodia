@@ -15,6 +15,7 @@
 
 🔗 **Live Production URL:** [https://opengeo-cambodia.pphat.me](https://opengeo-cambodia.pphat.me)  
 🌐 **Interactive Explorer:** [https://opengeo-cambodia.pphat.me](https://opengeo-cambodia.pphat.me) *(live map, cascading selectors, search & request console)*  
+🖥️ **Website source:** [pphatdev/opengeo-cambodia.pphat.me](https://github.com/pphatdev/opengeo-cambodia.pphat.me) *(explorer, docs and map)*  
 📚 **API Documentation:** [https://opengeo-cambodia.pphat.me/docs](https://opengeo-cambodia.pphat.me/docs) *(every endpoint with a live "Send" button)*  
 🏛️ **Official Data Source:** [https://data.mef.gov.kh/](https://data.mef.gov.kh/) (Ministry of Economy and Finance Open Data Portal)  
 📮 **Postman Collection:** [`public/opengeo-cambodia.postman_collection.json`](public/opengeo-cambodia.postman_collection.json) *(Uses collection variables, no environment file needed)*  
@@ -80,31 +81,24 @@ $$\text{City / Province (រាជធានី / ខេត្ត)} \longrightarr
 ## 🚀 Quick Start
 
 ### 1. Prerequisites
-- **[Deno](https://deno.com/)** v2.x. No Node.js or npm needed: Deno runs the API, the scripts and the npm-based tooling (Vite, wrangler, TypeScript).
-- Optional: the [Deno VS Code extension](https://marketplace.visualstudio.com/items?itemName=denoland.vscode-deno). It is enabled for `src/` and `scripts/` in `.vscode/settings.json`.
+- **[Deno](https://deno.com/)** v2.x. No Node.js or npm needed: Deno runs the API, the scripts and wrangler.
+- Optional: the [Deno VS Code extension](https://marketplace.visualstudio.com/items?itemName=denoland.vscode-deno). It is enabled for `src/` in `.vscode/settings.json`.
 
 ### 2. Installation
 ```bash
 deno install
 ```
 
-Dependencies are pinned in [`deno.json`](deno.json) (`imports`) and locked in `deno.lock`. `deno install` also creates `node_modules/` for Vite and wrangler. npm lifecycle scripts never run on install.
+Dependencies are pinned in [`deno.json`](deno.json) (`imports`) and locked in `deno.lock`. `deno install` also creates `node_modules/` for wrangler. npm lifecycle scripts never run on install.
 
 ### 3. Run Development Server
 ```bash
-deno task dev        # both servers, with live reload — open http://localhost:5173
+deno task dev        # restarts on src/ changes, reads .env (see .env.example)
 ```
 
-`deno task dev` runs two tasks in parallel. Ctrl+C stops both:
-- `deno task dev:api` (`deno run --watch src/index.ts`) serves the API on http://localhost:3000 and restarts on `src/` changes. It reads `.env` (see `.env.example`).
-- `deno task dev:web` (`vite web`) serves the site on http://localhost:5173 and hot-reloads on `web/` changes.
-
-Use port 5173 while developing. Port 3000 only serves the last `deno task build:web` output, so it won't show edits in `web/`. You can still run either task on its own.
-
-The web app lives in [`web/`](web/) (React + TypeScript + Vite, Tailwind CSS v4, React Router, react-leaflet). It's bilingual (English / ខ្មែរ): the switch in the nav saves the choice, `?lang=km` or `?lang=en` in a link picks the language, and Khmer-language browsers get Khmer by default. To add or change text, edit `web/src/i18n/en.ts` and `km.ts`. The type check fails if a key is missing from either. In development, Vite proxies `/api`, `/health` and `/llms*.txt` to the API on port 3000 (override with `API_URL`). `deno task build:web` writes the production bundle to `dist/client`. That folder is what Cloudflare Workers Assets serves, and the Deno server serves it at `/`, `/demo` and `/docs`.
+The website is a separate project: [pphatdev/opengeo-cambodia.pphat.me](https://github.com/pphatdev/opengeo-cambodia.pphat.me). To run it against this API, start it with `API_URL=http://localhost:3000 deno task dev`.
 
 The API server starts at `http://localhost:3000`:
-- **Web UI**: `http://localhost:3000/` and `/docs` (after `deno task build:web`)
 - **API Welcome / Endpoints**: `http://localhost:3000/` (JSON)
 - **API Spec & Info**: `http://localhost:3000/api/info`
 - **Postman Collection**: `http://localhost:3000/opengeo-cambodia.postman_collection.json`
@@ -114,11 +108,11 @@ The API server starts at `http://localhost:3000`:
 
 ### 4. Build and run for production
 ```bash
-deno task build   # data assets, llms.txt, sitemap and the web bundle
+deno task build   # llms.txt and llms-full.txt
 deno task start   # serve on http://localhost:3000 (PORT / HOST from .env)
 ```
 
-Deploy to Cloudflare Workers with `deno task deploy`.
+Deploy to Cloudflare Workers with `deno task deploy`. This Worker has no public route: the web Worker owns `opengeo-cambodia.pphat.me` and passes `/api`, `/health`, `/data` and the `llms` files here through a service binding.
 
 For Cloudflare Workers Builds (deploy on git push), the build image has no Deno, so set the Worker's build settings to:
 
@@ -427,21 +421,9 @@ opengeo-cambodia.pphat.me/
     │   ├── geocode.service.ts    # 4-tier key normalization & fallback cascade
     │   └── nominatim.client.ts   # OSM Nominatim HTTP client
     ├── scripts/
-    │   ├── copy-assets.ts     # Asset bundling script for production builds
     │   ├── generate-llms.ts   # llms.txt & llms-full.txt generator
     │   ├── sync-overpass.ts   # Background ETL pipeline from Overpass API
     │   └── convert-csv.ts     # CSV data ingestion and conversion utilities
-web/                           # React web app (Vite) → builds to dist/client
-├── index.html                 # HTML shell, SEO meta
-├── vite.config.ts             # publicDir = ../public, dev proxy to the API
-└── src/
-    ├── App.tsx                # Routes: / (and /demo) → Home, /docs → Docs
-    ├── i18n/                  # English/Khmer UI text: en.ts (source keys), km.ts (type-checked against en)
-    ├── lib/                   # API client, theme, toast, JSON highlighting, shared types
-    ├── components/            # Nav, Footer, Icon, ui.ts (shared Tailwind class recipes)
-    ├── pages/home/            # Hero (+ cambodiaMap.ts, generated by scripts/generate-hero-map.mjs), Explorer, sections
-    ├── pages/docs/            # Docs page, endpoint spec + live "Try it" cards
-    └── styles/app.css         # Tailwind entry: design tokens, dark/km variants, Leaflet overrides
 ```
 
 ---
