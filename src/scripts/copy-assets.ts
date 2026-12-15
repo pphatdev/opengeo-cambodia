@@ -23,6 +23,7 @@ function copyDir(src: string, dest: string) {
 }
 
 console.log("📦 Copying non-TypeScript assets to dist/ ...");
+fs.mkdirSync(distDir, { recursive: true });
 
 // 1. Seed Data (JSON) lives in public/data/seed and is copied with public/ in step 6.
 

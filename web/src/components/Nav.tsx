@@ -71,7 +71,7 @@ export function Nav({ variant = "home", menuOpen, onMenu }: NavProps) {
                     </button>
                 )}
                 <Link className="flex items-center gap-2.5 max-sm:gap-1.5 font-semibold tracking-[-.01em] text-ink no-underline" to={lang === "km" ? "/?lang=km" : "/"} aria-label={t("nav.home")}>
-                    <img src="/logo.jpg" alt="" width={30} height={30} className="size-7.5 rounded-lg object-cover shadow-xs" />
+                    <img src="/logo/logo-96.webp" alt="" width={30} height={30} className="size-7.5 rounded-lg object-cover shadow-xs" />
                     <span className="font-sans max-md:hidden">OpenGeo Cambodia</span>
                     {isDocs ? (
                         <>

@@ -7,9 +7,9 @@ const en = {
     meta: {
         homeTitle: "OpenGeo Cambodia — Open API for Cambodia's Administrative Geography",
         homeDesc: "Free, keyless REST API for Cambodia's administrative geography: 25 provinces, 210 districts, 1,661 communes and 14,576 villages with official NCDD codes, Khmer & English names, GeoJSON boundaries and geocoding.",
-        docsTitle: "API Documentation — OpenGeo Cambodia",
+        docsTitle: "Cambodia Geography API Documentation — OpenGeo Cambodia",
         docsDesc: "Developer documentation with live, editable examples, JSON schemas, rate limits, and GeoJSON boundary specifications for Cambodia's 4-tier administrative hierarchy.",
-        mapTitle: "Cambodia Boundaries Map — OpenGeo Cambodia",
+        mapTitle: "Cambodia Province & District Boundaries Map — OpenGeo Cambodia",
         mapDesc: "Interactive map of Cambodia province, district and commune boundaries over OpenStreetMap, satellite or terrain basemaps, with point-in-polygon lookup by click, GPS or coordinates.",
         notFoundTitle: "Page not found — OpenGeo Cambodia",
         notFoundDesc: "The requested page does not exist on OpenGeo Cambodia.",

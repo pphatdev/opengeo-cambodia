@@ -54,13 +54,13 @@ export function Footer() {
                 <div className="grid grid-cols-1 gap-8 border-b border-line pb-8 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
                     <div>
                         <Link className="flex items-center gap-2.5 font-semibold text-ink no-underline" to={lang === "km" ? "/?lang=km" : "/"}>
-                            <img src="/logo.jpg" alt="" width={30} height={30} className="size-7.5 rounded-lg object-cover" />
+                            <img src="/logo/logo-96.webp" alt="" width={30} height={30} className="size-7.5 rounded-lg object-cover" />
                             <span className="font-sans">OpenGeo Cambodia</span>
                         </Link>
                         <p className="mb-0 mt-3.5 max-w-[30em] [&_a]:text-ink-2 [&_a]:underline">{rt("footer.about")}</p>
                     </div>
                     <Column title={t("footer.product")}>
-                        <li><Link to={lang === "km" ? "/#explore?lang=km" : "/#explore"}>{t("footer.explorer")}</Link></li>
+                        <li><Link to={lang === "km" ? "/?lang=km#explore" : "/#explore"}>{t("footer.explorer")}</Link></li>
                         <li><Link to={lang === "km" ? "/docs?lang=km" : "/docs"}>{t("footer.documentation")}</Link></li>
                         <li><a href="/api/info" rel="nofollow">{t("footer.apiIndex")}</a></li>
                         <li><a href="/health" rel="nofollow">{t("footer.status")}</a></li>

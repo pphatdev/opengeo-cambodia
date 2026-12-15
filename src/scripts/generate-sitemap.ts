@@ -16,6 +16,7 @@
  *   deno task generate:sitemap
  */
 
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,7 +26,6 @@ const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, "..", "..");
 
 const DOMAIN = "https://opengeo-cambodia.pphat.me";
-const TODAY = new Date().toISOString().split("T")[0]; // YYYY-MM-DD
 
 interface SitemapUrl {
     loc: string;
@@ -35,41 +35,44 @@ interface SitemapUrl {
     alternates?: Array<{ hreflang: string; href: string }>;
 }
 
+/** Last commit date (YYYY-MM-DD) of the given paths, or undefined without git or with a shallow clone. */
+function gitLastMod(paths: string[]): string | undefined {
+    const git = (...args: string[]) => execFileSync("git", args, { cwd: rootDir, encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    try {
+        if (git("rev-parse", "--is-shallow-repository") !== "false") return undefined;
+        return git("log", "-1", "--format=%cs", "--", ...paths) || undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+/** The date already in the committed sitemap: the fallback for Docker and CI builds without history. */
+function previousLastMod(loc: string): string | undefined {
+    const file = path.join(rootDir, "public", "sitemap.xml");
+    if (!fs.existsSync(file)) return undefined;
+    const entry = fs.readFileSync(file, "utf-8").split("<url>").find((e) => e.includes(`<loc>${escapeXml(loc)}</loc>`));
+    return entry?.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1];
+}
+
+/** One entry per language: every hreflang version of a page needs its own <url>. */
+function localizedPage(pagePath: string, sources: string[], meta: Pick<SitemapUrl, "changefreq" | "priority">): SitemapUrl[] {
+    const en = `${DOMAIN}${pagePath}`;
+    const km = `${en}?lang=km`;
+    // Real content dates only: search engines ignore lastmod when it changes on every build
+    const lastmod = gitLastMod(sources) ?? previousLastMod(en);
+    const alternates = [
+        { hreflang: "km", href: km },
+        { hreflang: "en", href: en },
+        { hreflang: "x-default", href: en },
+    ];
+    return [en, km].map((loc) => ({ loc, lastmod, ...meta, alternates }));
+}
+
 // 1. Top-Level Web Pages with Multilingual Support (Khmer & English)
 const webPages: SitemapUrl[] = [
-    {
-        loc: `${DOMAIN}/`,
-        lastmod: TODAY,
-        changefreq: "daily",
-        priority: "1.0",
-        alternates: [
-            { hreflang: "km", href: `${DOMAIN}/?lang=km` },
-            { hreflang: "en", href: `${DOMAIN}/` },
-            { hreflang: "x-default", href: `${DOMAIN}/` },
-        ],
-    },
-    {
-        loc: `${DOMAIN}/docs`,
-        lastmod: TODAY,
-        changefreq: "weekly",
-        priority: "0.9",
-        alternates: [
-            { hreflang: "km", href: `${DOMAIN}/docs?lang=km` },
-            { hreflang: "en", href: `${DOMAIN}/docs` },
-            { hreflang: "x-default", href: `${DOMAIN}/docs` },
-        ],
-    },
-    {
-        loc: `${DOMAIN}/map`,
-        lastmod: TODAY,
-        changefreq: "monthly",
-        priority: "0.8",
-        alternates: [
-            { hreflang: "km", href: `${DOMAIN}/map?lang=km` },
-            { hreflang: "en", href: `${DOMAIN}/map` },
-            { hreflang: "x-default", href: `${DOMAIN}/map` },
-        ],
-    },
+    ...localizedPage("/", ["web/src/pages/home", "public/data"], { changefreq: "weekly", priority: "1.0" }),
+    ...localizedPage("/docs", ["web/src/pages/docs"], { changefreq: "weekly", priority: "0.9" }),
+    ...localizedPage("/map", ["web/src/pages/map", "public/boundaries"], { changefreq: "monthly", priority: "0.8" }),
 ];
 
 // Combine only user-facing, indexable web pages (Google Search & sitemaps.org guidelines)
