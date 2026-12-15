@@ -21,7 +21,7 @@
         "preview:web": "vite preview web",
         "copy:assets": "deno run --allow-read --allow-write src/scripts/copy-assets.ts",
         "generate:llms": "deno run --env-file --allow-read --allow-write --allow-env --allow-net src/scripts/generate-llms.ts",
-        "generate:sitemap": "deno run --allow-read --allow-write --allow-env src/scripts/generate-sitemap.ts",
+        "generate:sitemap": "deno run --allow-read --allow-write --allow-env --allow-run=git src/scripts/generate-sitemap.ts",
         "generate:hero-map": "deno run --allow-read --allow-write scripts/generate-hero-map.mjs",
         "sync:overpass": "deno run --env-file --allow-net --allow-read --allow-write --allow-env src/scripts/sync-overpass.ts",
         "convert:csv": "deno run --allow-read --allow-write src/scripts/convert-csv.ts",
@@ -35,7 +35,7 @@
             "command": "deno check src/ && tsc -p web/tsconfig.json"
         },
         "audit": "deno audit",
-        "predeploy": "deno task copy:assets && deno task generate:sitemap && deno task build:web",
+        "predeploy": "deno task build",
         "deploy": "deno task predeploy && WRANGLER_CI_MATCH_TAG= wrangler deploy",
         "cf:deploy": "WRANGLER_CI_MATCH_TAG= deno run -A npm:wrangler deploy",
         "preview": "deno task build:web && wrangler dev",

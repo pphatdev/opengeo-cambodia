@@ -9,6 +9,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { etag } from "hono/etag";
 
 import { config } from "./config.ts";
+import { AdminStore } from "./data/store.ts";
 import {
     adminRateLimiter,
     chatRateLimiter,
@@ -96,10 +97,12 @@ const SEO_COVERS = {
     map: { path: "/cover/map.webp", width: 1906, height: 1079, alt: "Interactive map of Cambodia province, district and commune boundaries" },
 } as const;
 
-function coverFor(reqPath: string): (typeof SEO_COVERS)[keyof typeof SEO_COVERS] {
-    if (reqPath.startsWith("/docs")) return SEO_COVERS.docs;
-    if (reqPath === "/map" || reqPath.startsWith("/map/")) return SEO_COVERS.map;
-    return SEO_COVERS.home;
+type SeoPage = keyof typeof SEO_COVERS;
+
+function pageFor(reqPath: string): SeoPage {
+    if (reqPath === "/docs" || reqPath.startsWith("/docs/")) return "docs";
+    if (reqPath === "/map" || reqPath === "/map/") return "map";
+    return "home";
 }
 
 function escAttr(s: string): string {
@@ -110,8 +113,9 @@ function escAttr(s: string): string {
  * Server-rendered page summary (h1, intro, key facts, internal links) placed inside #root
  * so search engines see real content and links in the initial HTML, before React mounts.
  */
-function renderSeoShell(isKm: boolean, title: string, desc: string): string {
+function renderSeoShell(isKm: boolean, title: string, desc: string, page: SeoPage): string {
     const q = isKm ? "?lang=km" : "";
+    const pagePath = page === "home" ? "/" : `/${page}`;
     const nav = isKm
         ? [["/", "ទំព័រដើម"], ["/docs", "ឯកសារ"], ["/map", "ផែនទី"]]
         : [["/", "Home"], ["/docs", "API Documentation"], ["/map", "Boundaries Map"]];
@@ -128,12 +132,89 @@ function renderSeoShell(isKm: boolean, title: string, desc: string): string {
         + `<p>${escAttr(desc)}</p>`
         + `<ul>${facts.map((f) => `<li>${f}</li>`).join("")}</ul>`
         + `<nav aria-label="OpenGeo Cambodia"><ul>${links}`
-        + `<li><a href="https://github.com/pphatdev/opengeo-cambodia">GitHub</a></li></ul></nav>`
+        + `<li><a href="https://github.com/pphatdev/opengeo-cambodia">GitHub</a></li>`
+        + `<li><a href="${pagePath}${isKm ? "" : "?lang=km"}" hreflang="${isKm ? "en" : "km"}">${isKm ? "English" : "ភាសាខ្មែរ"}</a></li></ul></nav>`
+        + (page === "docs" ? renderDocsOutline(isKm) : renderProvinceList(isKm))
         + `</main>`;
+}
+
+/** The 25 provinces with Khmer and English names and NCDD codes (home and map pages). */
+function renderProvinceList(isKm: boolean): string {
+    const items = AdminStore.getInstance().getProvinces().map((p) => {
+        const name = isKm ? `${p.name_km} (${p.name_en})` : `${p.name_en} (${p.name_km})`;
+        return `<li>${escAttr(name)} — ${p.code}</li>`;
+    });
+    const heading = isKm ? "រាជធានី-ខេត្តទាំង ២៥ និងលេខកូដ NCDD" : "Provinces of Cambodia and their NCDD codes";
+    return `<h2>${heading}</h2><ul>${items.join("")}</ul>`;
+}
+
+/** Chapter links for /docs. Ids and labels match web/src/pages/docs/outline.ts and the docs.nav* messages. */
+const DOCS_CHAPTERS: [id: string, en: string, km: string][] = [
+    ["introduction", "Introduction", "សេចក្តីផ្តើម"],
+    ["quickstart", "Quickstart", "ចាប់ផ្តើមរហ័ស"],
+    ["concepts", "Levels & codes", "កម្រិត និងលេខកូដ"],
+    ["responses", "Responses & errors", "ចម្លើយតប និងកំហុស"],
+    ["rate-limits", "Rate limits & caching", "ដែនកំណត់ និង Cache"],
+    ["best-practices", "Best practices", "ការអនុវត្តល្អបំផុត"],
+    ["downloads", "Downloads", "ទាញយក"],
+    ["llms", "LLMs & tooling", "LLM និងឧបករណ៍"],
+    ["source", "Data source & license", "ប្រភពទិន្នន័យ និងអាជ្ញាប័ណ្ណ"],
+];
+const DOCS_ENDPOINTS = [
+    "/api/admin/provinces",
+    "/api/admin/provinces/:id/districts",
+    "/api/admin/districts/:id/communes",
+    "/api/admin/communes/:id/villages",
+    "/api/admin/search?q=:query",
+    "/api/boundaries/provinces",
+    "/api/boundaries/districts?province_code=:code",
+    "/api/boundaries/communes?district_code=:code",
+    "/api/geocode/reverse?lat=:lat&lon=:lon",
+    "/api/geocode/search?q=:query",
+];
+
+function renderDocsOutline(isKm: boolean): string {
+    const chapters = DOCS_CHAPTERS
+        .map(([id, en, km]) => `<li><a href="#${id}">${escAttr(isKm ? km : en)}</a></li>`)
+        .join("");
+    const endpoints = DOCS_ENDPOINTS.map((e) => `<li><code>GET ${escAttr(e)}</code></li>`).join("");
+    return `<h2>${isKm ? "មាតិកា" : "Contents"}</h2><ul>${chapters}</ul>`
+        + `<h2>${isKm ? "Endpoint សំខាន់ៗ" : "Main endpoints"}</h2><ul>${endpoints}</ul>`;
+}
+
+/** Breadcrumb and page entity for /docs and /map, linked to the site graph in web/index.html. */
+function renderPageJsonLd(page: SeoPage, isKm: boolean, title: string, desc: string, canonical: string): string {
+    const site = "https://opengeo-cambodia.pphat.me/";
+    const crumb = page === "docs" ? (isKm ? "ឯកសារ API" : "API Documentation") : (isKm ? "ផែនទី" : "Boundaries Map");
+    const graph = [
+        {
+            "@type": page === "docs" ? "TechArticle" : "WebPage",
+            "@id": `${canonical}#webpage`,
+            url: canonical,
+            ...(page === "docs" ? { headline: title } : {}),
+            name: title,
+            description: desc,
+            inLanguage: isKm ? "km" : "en",
+            image: `https://opengeo-cambodia.pphat.me${SEO_COVERS[page].path}`,
+            isPartOf: { "@id": `${site}#website` },
+            about: { "@id": page === "docs" ? `${site}#webapi` : `${site}#dataset` },
+            publisher: { "@id": `${site}#organization` },
+        },
+        {
+            "@type": "BreadcrumbList",
+            itemListElement: [
+                { "@type": "ListItem", position: 1, name: "OpenGeo Cambodia", item: isKm ? `${site}?lang=km` : site },
+                { "@type": "ListItem", position: 2, name: crumb, item: canonical },
+            ],
+        },
+    ];
+    const json = JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c");
+    return `<script type="application/ld+json">${json}</script>`;
 }
 
 function renderSeoHtml(rawHtml: string, reqPath: string, lang = "en", status: 200 | 404 = 200): string {
     const isKm = lang === "km";
+    const page = pageFor(reqPath);
 
     // 1. Set <html> language attribute
     let out = rawHtml.replace(/<html(?:\s+lang="[^"]*")?([^>]*)>/, `<html lang="${isKm ? "km" : "en"}"$1>`);
@@ -157,18 +238,23 @@ function renderSeoHtml(rawHtml: string, reqPath: string, lang = "en", status: 20
         : "Free, keyless REST API for Cambodia's administrative geography: 25 provinces, 210 districts, 1,661 communes and 14,576 villages with official NCDD codes, Khmer & English names, GeoJSON boundaries and geocoding.";
     let baseCanonical = "https://opengeo-cambodia.pphat.me/";
 
-    if (reqPath.startsWith("/docs")) {
+    if (status === 404) {
+        title = isKm ? "រកមិនឃើញទំព័រ — OpenGeo Cambodia" : "Page not found — OpenGeo Cambodia";
+        desc = isKm
+            ? "មិនមានទំព័រដែលលោកអ្នកកំពុងស្វែងរកនៅលើ OpenGeo Cambodia ឡើយ។"
+            : "The requested page does not exist on OpenGeo Cambodia.";
+    } else if (page === "docs") {
         title = isKm
             ? "ឯកសារ API — OpenGeo Cambodia"
-            : "API Documentation — OpenGeo Cambodia";
+            : "Cambodia Geography API Documentation — OpenGeo Cambodia";
         desc = isKm
             ? "ឯកសារបច្ចេកទេសសម្រាប់អ្នកអភិវឌ្ឍន៍ ឧទាហរណ៍ផ្ទាល់ដែលអាចកែសម្រួលបាន គំរូទិន្នន័យ JSON កម្រិតកំណត់សំណើ និងកូអរដោនេព្រំប្រទល់ GeoJSON នៃឋានានុក្រមរដ្ឋបាល ៤ កម្រិតនៅកម្ពុជា។"
             : "Developer documentation with live, editable examples, JSON schemas, rate limits, and GeoJSON boundary specifications for Cambodia's 4-tier administrative hierarchy.";
         baseCanonical = "https://opengeo-cambodia.pphat.me/docs";
-    } else if (reqPath === "/map" || reqPath.startsWith("/map/")) {
+    } else if (page === "map") {
         title = isKm
             ? "ផែនទីព្រំប្រទល់កម្ពុជា — OpenGeo Cambodia"
-            : "Cambodia Boundaries Map — OpenGeo Cambodia";
+            : "Cambodia Province & District Boundaries Map — OpenGeo Cambodia";
         desc = isKm
             ? "ផែនទីអន្តរកម្មនៃព្រំប្រទល់ខេត្ត ស្រុក និងឃុំនៅកម្ពុជា លើផែនទី OpenStreetMap ផ្កាយរណប ឬសណ្ឋានដី ជាមួយការស្វែងរកតំបន់តាមការចុច GPS ឬកូអរដោនេ។"
             : "Interactive map of Cambodia province, district and commune boundaries over OpenStreetMap, satellite or terrain basemaps, with point-in-polygon lookup by click, GPS or coordinates.";
@@ -180,14 +266,24 @@ function renderSeoHtml(rawHtml: string, reqPath: string, lang = "en", status: 20
     const canonical = isKm ? hrefKm : hrefEn;
 
     if (status === 404) {
-        out = out.replace(/<meta name="robots" content="[^"]*">/, '<meta name="robots" content="noindex, nofollow">');
+        // An error page must not claim to be the home page: drop canonical, hreflang and og:url
+        out = out
+            .replace(/<meta name="robots" content="[^"]*">/, '<meta name="robots" content="noindex, nofollow">')
+            .replace(/\s*<link rel="canonical" href="[^"]*">/, "")
+            .replace(/\s*<link rel="alternate" hreflang="[^"]*" href="[^"]*">/g, "")
+            .replace(/\s*<meta property="og:url" content="[^"]*">/, "");
     } else {
         // Crawlable text inside #root: without it the HTML body is empty until JS runs.
         // createRoot() replaces it on mount, so users only see it for a moment.
-        out = out.replace('<div id="root"></div>', `<div id="root">${renderSeoShell(isKm, title, desc)}</div>`);
+        out = out.replace('<div id="root"></div>', `<div id="root">${renderSeoShell(isKm, title, desc, page)}</div>`);
+        if (page !== "home") {
+            out = out.replace("</head>", `${renderPageJsonLd(page, isKm, title, desc, canonical)}\n</head>`);
+        }
     }
 
-    const cover = coverFor(reqPath);
+    const cover = SEO_COVERS[page];
+    const titleAttr = escAttr(title);
+    const descAttr = escAttr(desc);
     const coverUrl = `https://opengeo-cambodia.pphat.me${cover.path}`;
     const coverAlt = escAttr(cover.alt);
 
@@ -198,17 +294,17 @@ function renderSeoHtml(rawHtml: string, reqPath: string, lang = "en", status: 20
         .replace(/<meta property="og:image:alt" content="[^"]*">/, `<meta property="og:image:alt" content="${coverAlt}">`)
         .replace(/<meta name="twitter:image" content="[^"]*">/, `<meta name="twitter:image" content="${coverUrl}">`)
         .replace(/<meta name="twitter:image:alt" content="[^"]*">/, `<meta name="twitter:image:alt" content="${coverAlt}">`)
-        .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
+        .replace(/<title>[^<]*<\/title>/, `<title>${titleAttr}</title>`)
         .replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${canonical}">`)
         .replace(/<link rel="alternate" hreflang="en" href="[^"]*">/, `<link rel="alternate" hreflang="en" href="${hrefEn}">`)
         .replace(/<link rel="alternate" hreflang="km" href="[^"]*">/, `<link rel="alternate" hreflang="km" href="${hrefKm}">`)
         .replace(/<link rel="alternate" hreflang="x-default" href="[^"]*">/, `<link rel="alternate" hreflang="x-default" href="${hrefEn}">`)
-        .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${desc}">`)
-        .replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${title}">`)
-        .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${desc}">`)
+        .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${descAttr}">`)
+        .replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${titleAttr}">`)
+        .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${descAttr}">`)
         .replace(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${canonical}">`)
-        .replace(/<meta name="twitter:title" content="[^"]*">/, `<meta name="twitter:title" content="${title}">`)
-        .replace(/<meta name="twitter:description" content="[^"]*">/, `<meta name="twitter:description" content="${desc}">`);
+        .replace(/<meta name="twitter:title" content="[^"]*">/, `<meta name="twitter:title" content="${titleAttr}">`)
+        .replace(/<meta name="twitter:description" content="[^"]*">/, `<meta name="twitter:description" content="${descAttr}">`);
 }
 
 /** Serve the React app shell from Workers Assets when deployed, or from dist/client in Node. */
@@ -224,6 +320,9 @@ async function serveSpa(c: Context, status: 200 | 404 = 200): Promise<Response> 
     }
 
     const lang = langParam || "en";
+    c.header("Content-Language", lang === "km" ? "km" : "en");
+    // Preview deployments are copies of the production site: keep them out of search results
+    if (new URL(c.req.url).hostname.endsWith(".workers.dev")) c.header("X-Robots-Tag", "noindex, nofollow");
     const assets = (c.env as { ASSETS?: { fetch: (req: Request) => Promise<Response> } } | undefined)?.ASSETS;
     if (assets) {
         const res = await assets.fetch(new Request(new URL("/index.html", c.req.url)));
@@ -461,8 +560,7 @@ app.get("/logo.png", (c) => {
     const fallbackPath = path.join(
         publicDir,
         "logo",
-        "4light",
-        "android-chrome-512x512.png",
+        "icon-512.png",
     );
     if (fs.existsSync(fallbackPath)) {
         c.header("Content-Type", "image/png");
@@ -534,14 +632,8 @@ app.get("/sitemap.xml", async (c) => {
 
 
 app.get("/favicon.ico", (c) => {
-    const darkFavicon = path.join(publicDir, "logo", "4dark", "favicon.ico");
-    const lightFavicon = path.join(publicDir, "logo", "4light", "favicon.ico");
-    const target = fs.existsSync(darkFavicon)
-        ? darkFavicon
-        : fs.existsSync(lightFavicon)
-            ? lightFavicon
-            : null;
-    if (target) {
+    const target = path.join(publicDir, "favicon.ico");
+    if (fs.existsSync(target)) {
         c.header("Content-Type", "image/x-icon");
         c.header("Cache-Control", "public, max-age=86400");
         return c.body(fs.readFileSync(target));
@@ -649,7 +741,7 @@ app.get("/demo", (c) => {
 });
 
 const SEO_CRAWLER_UA =
-    /googlebot|google-inspectiontool|bingbot|duckduckbot|yandex|baiduspider|applebot|slurp|facebookexternalhit|facebot|twitterbot|linkedinbot|slackbot|discordbot|telegrambot|whatsapp|pinterest|embedly|redditbot/i;
+    /googlebot|google-inspectiontool|bingbot|duckduckbot|yandex|baiduspider|applebot|slurp|facebookexternalhit|facebot|twitterbot|linkedinbot|slackbot|discordbot|telegrambot|whatsapp|pinterest|embedly|redditbot|gptbot|oai-searchbot|claudebot|claude-searchbot|perplexitybot|amazonbot|ccbot|petalbot/i;
 
 // 8. API Root Welcome Endpoint (Auto-detects Browser vs API client)
 app.get("/", (c) => {

@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
+import denoConfig from "../deno.json" with { type: "json" };
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
@@ -11,7 +12,12 @@ const proxied = ["/api", "/health", "/llms.txt", "/llms-full.txt", "/opengeo-cam
 
 export default defineConfig({
     root: webRoot,
-    plugins: [react(), tailwindcss()],
+    plugins: [
+        react(),
+        tailwindcss(),
+        // Keeps the JSON-LD dataset version in index.html in step with deno.json
+        { name: "html-app-version", transformIndexHtml: (html) => html.replaceAll("%APP_VERSION%", denoConfig.version) },
+    ],
     // Static files (logo, data downloads, boundaries, robots.txt...) live in /public
     publicDir: "../public",
     build: {
