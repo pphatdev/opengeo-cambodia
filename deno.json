@@ -15,7 +15,11 @@
         "lint": "deno check src/",
         "audit": "deno audit",
         "preview": "deno task build && wrangler dev",
-        "deploy": "deno task build && WRANGLER_CI_MATCH_TAG= wrangler deploy",
+        "predeploy": {
+            "description": "Build step used by Cloudflare Workers Builds: keep this task name",
+            "command": "deno task build"
+        },
+        "deploy": "deno task predeploy && WRANGLER_CI_MATCH_TAG= wrangler deploy",
         "cf:deploy": "WRANGLER_CI_MATCH_TAG= deno run -A npm:wrangler deploy",
         "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
         "generate:llms": "deno run --env-file --allow-read --allow-write --allow-env --allow-net src/scripts/generate-llms.ts",
