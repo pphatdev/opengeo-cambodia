@@ -6,7 +6,7 @@ IMAGE   ?= opengeo-cambodia
 PORT    ?= 3000
 
 .DEFAULT_GOAL := help
-.PHONY: help install dev dev-api dev-web start build lint audit sitemap llms deploy \
+.PHONY: help install dev start build lint audit llms deploy \
         docker-build docker-run up down restart logs ps shell health clean
 
 help: ## Show this help
@@ -17,29 +17,20 @@ help: ## Show this help
 install: ## Install dependencies
 	deno install
 
-dev: ## Run API (:3000) and web app (:5173) with live reload
+dev: ## Run the API (:3000) with live reload
 	deno task dev
-
-dev-api: ## Run only the API with live reload
-	deno task dev:api
-
-dev-web: ## Run only the web app (Vite)
-	deno task dev:web
 
 start: ## Start the API server (no reload)
 	deno task start
 
-build: ## Copy assets, generate llms/sitemap and build the web app
+build: ## Generate llms.txt files
 	deno task build
 
-lint: ## Type-check the API and the web app
+lint: ## Type-check the API
 	deno task lint
 
 audit: ## Audit dependencies
 	deno task audit
-
-sitemap: ## Regenerate sitemap.xml
-	deno task generate:sitemap
 
 llms: ## Regenerate llms.txt and llms-full.txt
 	deno task generate:llms

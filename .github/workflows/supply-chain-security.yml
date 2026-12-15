@@ -37,7 +37,7 @@ jobs:
       - name: Run Deno Security Audit
         run: deno audit
 
-      - name: Type Check (deno check + web tsc)
+      - name: Type Check
         run: deno task lint
 
   dependency-review:
